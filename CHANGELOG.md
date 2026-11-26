@@ -3,6 +3,18 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.2.0 · November 26, 2026
+
+**Game nine: Household Names**
+- A ninth box on the page for Household Names, the team guessing game: get your team to say the
+  name on your phone before the clock runs out, with the same cards coming back each round under
+  tighter rules (say anything, then one word, then charades).
+- The box wears that game's colours (dark aubergine with cream and gold), its red house-and-star
+  picture and its lettering (Fraunces, added to the fonts).
+- It opens directly at `…/#names`, and it is in the no-JavaScript list too.
+- `npm test` still checks 39 things; the fonts check now includes the new lettering and the box
+  count expects at least nine.
+
 ## 1.1.0 · November 17, 2026
 
 **A new look, to match the games**

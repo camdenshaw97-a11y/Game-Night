@@ -12,7 +12,7 @@
    screen   'needs' = a big screen is part of the game · 'optional' = phones alone work
    host     who runs it
    look     lid = box colour · ink = lettering · trim = the thin frame and accents
-            font = one of the fonts in fonts/ (Anton, Cinzel, Lilita One, Germania One) or leave out
+            font = one of the fonts in fonts/ (Anton, Cinzel, Lilita One, Germania One, Fraunces) or leave out
             art = picture on the lid, a file in art/ (leave out and the box shows the first letter) */
 
 window.GAMES = [
@@ -71,5 +71,12 @@ window.GAMES = [
     pitch: 'Settle an island: collect resources, build roads and cities, and trade with the table. First to the points target wins.',
     players: '2 to 6, bots can fill seats', screen: 'optional', host: 'None. The game runs itself',
     look: { lid: '#1d5fa8', ink: '#fff3d1', trim: '#f2c14e', font: 'Germania One', art: 'art/settlers.svg' }
+  },
+  {
+    id: 'names', name: 'Household Names',
+    url: 'https://household-names.onrender.com', tv: '/tv', phone: '/',
+    pitch: 'Get your team to say the name on your phone before the clock runs out. Same cards every round: say anything, then one word, then charades.',
+    players: '4 to 20, in 2 to 4 teams', screen: 'needs', host: 'None. The first player in runs the settings',
+    look: { lid: '#221d33', ink: '#fff6e5', trim: '#f2b01e', font: 'Fraunces', art: 'art/names.svg' }
   }
 ];

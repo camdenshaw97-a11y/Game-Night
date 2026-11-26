@@ -7,6 +7,7 @@
 @font-face { font-family: 'Cinzel'; src: url(fonts/cinzel-800.woff2) format('woff2'); font-weight: 800; font-display: swap; }
 @font-face { font-family: 'Lilita One'; src: url(fonts/lilita.woff2) format('woff2'); font-display: swap; }
 @font-face { font-family: 'Germania One'; src: url(fonts/germania.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Fraunces'; src: url(fonts/fraunces-900.woff2) format('woff2'); font-weight: 800; font-display: swap; }
 
 :root {
   --ground: #070b24;      /* the stage */
