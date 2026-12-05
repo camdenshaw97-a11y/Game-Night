@@ -12,7 +12,7 @@
    screen   'needs' = a big screen is part of the game · 'optional' = phones alone work
    host     who runs it
    look     lid = box colour · ink = lettering · trim = the thin frame and accents
-            font = one of the fonts in fonts/ (Anton, Cinzel, Lilita One, Germania One, Fraunces, Righteous) or leave out
+            font = one of the fonts in fonts/ (Anton, Cinzel, Lilita One, Germania One, Fraunces, Righteous, Shrikhand) or leave out
             art = picture on the lid, a file in art/ (leave out and the box shows the first letter) */
 
 window.GAMES = [
@@ -85,5 +85,12 @@ window.GAMES = [
     pitch: 'One clue, one dial. The Psychic knows where a hidden target sits between two opposites, and everyone else turns the needle to where the clue points.',
     players: '2 to 20, teams or all together', screen: 'optional', host: 'None. The first player in runs the settings',
     look: { lid: '#f04e23', ink: '#17110f', trim: '#f6f4ee', font: 'Righteous', art: 'art/frequency.svg' }
+  },
+  {
+    id: 'faux', name: 'Friend or Faux',
+    url: 'https://friend-or-faux.onrender.com', tv: '/tv', phone: '/',
+    pitch: 'Sixteen words, one secret. Everyone knows which word it is except the Chameleon, who has to bluff a one-word clue and survive the vote.',
+    players: '1 to 8, bots fill the table for two', screen: 'optional', host: 'None. The first player in runs the settings',
+    look: { lid: '#12493a', ink: '#c6f432', trim: '#fff4d6', font: 'Shrikhand', art: 'art/faux.svg' }
   }
 ];

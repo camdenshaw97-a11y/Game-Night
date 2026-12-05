@@ -3,6 +3,19 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.4.0 · December 5, 2026
+
+**Game eleven: Friend or Faux**
+- An eleventh box on the page for Friend or Faux, the bluffing game: sixteen words go up, everyone
+  is told the secret one except the Chameleon, everyone gives a one-word clue, and the table votes
+  on who was faking it. Bots fill the table, so it works with two players.
+- A TV is optional for this one, so on a phone its button reads "Play on this phone".
+- The box wears that game's colours (leaf green with lime lettering), its chameleon picture and its
+  lettering (Shrikhand, added to the fonts).
+- It opens directly at `…/#faux`, and it is in the no-JavaScript list too.
+- `npm test` still checks 39 things; the fonts check now includes the new lettering and the box
+  count expects at least eleven.
+
 ## 1.3.0 · December 5, 2026
 
 **Game ten: Friend Frequency**

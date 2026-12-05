@@ -39,5 +39,5 @@ New → Static Site → this repo. Build command: leave empty. Publish directory
 
 ## Fonts
 
-Bricolage Grotesque, Anton, Cinzel, Lilita One, Germania One, Fraunces and Righteous, all under the
+Bricolage Grotesque, Anton, Cinzel, Lilita One, Germania One, Fraunces, Righteous and Shrikhand, all under the
 SIL Open Font License.
