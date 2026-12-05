@@ -3,6 +3,20 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.3.0 · December 5, 2026
+
+**Game ten: Friend Frequency**
+- A tenth box on the page for Friend Frequency, the mind-reading dial game: one player knows where
+  a hidden target sits between two opposites and gives one clue, and everyone else turns the needle
+  to where the clue points.
+- A TV is optional for this one, like Settlers of Friends, so on a phone its button reads
+  "Play on this phone".
+- The box wears that game's colours (bright orange with black lettering), its dial picture and its
+  lettering (Righteous, added to the fonts).
+- It opens directly at `…/#frequency`, and it is in the no-JavaScript list too.
+- `npm test` still checks 39 things; the fonts check now includes the new lettering and the box
+  count expects at least ten.
+
 ## 1.2.0 · November 26, 2026
 
 **Game nine: Household Names**

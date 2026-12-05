@@ -12,7 +12,7 @@
    screen   'needs' = a big screen is part of the game · 'optional' = phones alone work
    host     who runs it
    look     lid = box colour · ink = lettering · trim = the thin frame and accents
-            font = one of the fonts in fonts/ (Anton, Cinzel, Lilita One, Germania One, Fraunces) or leave out
+            font = one of the fonts in fonts/ (Anton, Cinzel, Lilita One, Germania One, Fraunces, Righteous) or leave out
             art = picture on the lid, a file in art/ (leave out and the box shows the first letter) */
 
 window.GAMES = [
@@ -78,5 +78,12 @@ window.GAMES = [
     pitch: 'Get your team to say the name on your phone before the clock runs out. Same cards every round: say anything, then one word, then charades.',
     players: '4 to 20, in 2 to 4 teams', screen: 'needs', host: 'None. The first player in runs the settings',
     look: { lid: '#221d33', ink: '#fff6e5', trim: '#f2b01e', font: 'Fraunces', art: 'art/names.svg' }
+  },
+  {
+    id: 'frequency', name: 'Friend Frequency',
+    url: 'https://friend-frequency.onrender.com', tv: '/tv', phone: '/',
+    pitch: 'One clue, one dial. The Psychic knows where a hidden target sits between two opposites, and everyone else turns the needle to where the clue points.',
+    players: '2 to 20, teams or all together', screen: 'optional', host: 'None. The first player in runs the settings',
+    look: { lid: '#f04e23', ink: '#17110f', trim: '#f6f4ee', font: 'Righteous', art: 'art/frequency.svg' }
   }
 ];
