@@ -11,7 +11,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=1.4.0">
+<link rel="stylesheet" href="style.css?v=1.5.0">
 </head>
 <body>
 
@@ -55,6 +55,7 @@
 
 <footer class="foot">
   <span>Game Night</span> <span id="ver"></span>
+  <button class="keyhole" id="keyhole" type="button" aria-label="Members only">🔒</button>
 </footer>
 
 <dialog id="box" aria-labelledby="box-name">
@@ -91,7 +92,23 @@
   </div>
 </dialog>
 
-<script src="games.js?v=1.4.0"></script>
-<script src="hub.js?v=1.4.0"></script>
+<dialog id="pin" aria-labelledby="pin-h">
+  <div class="inside">
+    <div class="pinlock" aria-hidden="true">🔒</div>
+    <h2 class="pinhead" id="pin-h">Members only</h2>
+    <p class="pinnote" id="pin-note">Enter the PIN.</p>
+    <div class="pdots" id="pin-dots" aria-hidden="true"></div>
+    <div class="pad" id="pin-pad"></div>
+    <p class="pinerr" id="pin-err" role="alert"></p>
+    <div class="acts" id="pin-go" hidden>
+      <button class="btn main" id="pin-main" type="button"></button>
+      <button class="btn" id="pin-other" type="button"></button>
+    </div>
+    <form method="dialog" class="pinclose"><button class="btn">Close</button></form>
+  </div>
+</dialog>
+
+<script src="games.js?v=1.5.0"></script>
+<script src="hub.js?v=1.5.0"></script>
 </body>
 </html>

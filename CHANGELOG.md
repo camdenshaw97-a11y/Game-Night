@@ -3,6 +3,21 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.5.0 · December 6, 2026
+
+**A hidden lock for Spicy Bingo**
+- A small, faint lock at the very bottom of the page, next to the version number. Tapping it opens
+  a PIN pad. Nothing on the page names the game behind it.
+- While the PIN is typed, the hidden game is woken up (like opening a box). The PIN is checked by
+  the game's own server (spicy-bingo.onrender.com), where it lives as a setting on Render. It is not
+  in this repo.
+- A wrong PIN shakes and says "That's not it." The right one offers "Put it on this screen" or
+  "Join as a player on this device" (the other way round on a phone), and hands over a two-minute
+  ticket so the game opens without asking again.
+- Fixed: a hidden row of buttons in a dialog could still show (the `hidden` attribute lost to the
+  button grid's layout).
+- `npm test` now checks 47 things (8 new ones for the lock and PIN pad).
+
 ## 1.4.0 · December 5, 2026
 
 **Game eleven: Friend or Faux**

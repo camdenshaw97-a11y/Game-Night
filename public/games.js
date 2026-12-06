@@ -94,3 +94,9 @@ window.GAMES = [
     look: { lid: '#12493a', ink: '#c6f432', trim: '#fff4d6', font: 'Shrikhand', art: 'art/faux.svg' }
   }
 ];
+
+/* Not on the shelf. The little lock at the bottom of the page opens a PIN pad; the game's own
+   server checks the PIN (it lives only in that server's settings on Render, never here) and then
+   lets the visitor in. Nothing about this game shows on the page until the PIN is right. */
+window.SECRET = { id: 'secret', url: 'https://spicy-bingo.onrender.com', tv: '/tv', phone: '/' };
+

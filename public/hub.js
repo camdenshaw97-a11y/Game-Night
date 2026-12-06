@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.4.0';
+  var VERSION = '1.5.0';
   var GAMES = window.GAMES || [];
 
   var TRY_MS = 25000;        // how long one knock on the door may take before knocking again
@@ -244,4 +244,74 @@
   // loading spinner going for as long as the game takes to wake.)
   window.addEventListener('hashchange', fromHash);
   if (document.readyState === 'complete') fromHash(); else window.addEventListener('load', fromHash);
+
+  /* ---------------------------------------------------- the hidden game */
+
+  // The lock in the footer. The PIN is checked by the hidden game's own server, which answers
+  // with a two-minute ticket; the ticket is what lets the visitor in. Nothing secret is on this page.
+  var SECRET = window.SECRET, pinDlg = $('pin');
+  if (SECRET && pinDlg) {
+    var pin = '', pinState = 'checking', pinWaiting = false, pinStop = null, pinBusy = false;
+    var pinPad = $('pin-pad'), pinDots = $('pin-dots');
+    pinPad.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<button type="button" data-n="' + n + '">' + n + '</button>'; }).join('') +
+      '<button type="button" class="k" data-k="del" aria-label="Delete">DEL</button><button type="button" data-n="0">0</button><button type="button" class="k" data-k="go">ENTER</button>';
+    var drawPin = function () { var h = ''; for (var i = 0; i < Math.max(4, pin.length); i++) h += '<i class="' + (i < pin.length ? 'on' : '') + '"></i>'; pinDots.innerHTML = h; };
+    var pinNote = function (t) { $('pin-note').textContent = t; };
+    var pinErr = function (t) { $('pin-err').textContent = t || ''; };
+    var sendPin = function () {
+      if (pinBusy || !pin) return;
+      if (pinState !== 'ready') { pinWaiting = true; pinNote('Waking it up. This takes up to a minute.'); return; }
+      pinBusy = true; pinErr('');
+      fetch(SECRET.url + '/unlock', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ pin: pin }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }); })
+        .then(function (d) {
+          pinBusy = false;
+          if (d.ok && d.ticket) return letIn(d.ticket);
+          pin = ''; drawPin();
+          pinDots.classList.remove('shake'); void pinDots.offsetWidth; pinDots.classList.add('shake');
+          pinErr(d.why === 'wait' ? 'Too many tries. Wait ten minutes.' : d.why === 'unset' ? 'Not set up yet.' : 'That’s not it.');
+        })
+        .catch(function () { pinBusy = false; pinErr('Couldn’t reach it. Try again.'); });
+    };
+    var letIn = function (ticket) {
+      var t = '?ticket=' + encodeURIComponent(ticket);
+      var tv = SECRET.url + SECRET.tv + t, phone = SECRET.url + SECRET.phone + t;
+      pinPad.hidden = true; pinDots.innerHTML = ''; pinErr('');
+      $('pin-h').textContent = 'Come in';
+      pinNote('Spicy Bingo. For adults who are here by choice.');
+      $('pin-main').textContent = isPhone ? 'Play on this phone' : 'Put it on this screen';
+      $('pin-other').textContent = isPhone ? 'Open the big-screen page here' : 'Join as a player on this device';
+      $('pin-main').onclick = function () { window.location.assign(isPhone ? phone : tv); };
+      $('pin-other').onclick = function () { window.location.assign(isPhone ? tv : phone); };
+      $('pin-go').hidden = false;
+      $('pin-main').focus();
+    };
+    var pinKey = function (k) {
+      if (pinBusy || !pinPad.offsetParent) return;
+      if (k === 'del') pin = pin.slice(0, -1);
+      else if (k === 'go') return sendPin();
+      else if (pin.length < 8) pin += k;
+      pinErr(''); drawPin();
+    };
+    pinPad.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) pinKey(b.getAttribute('data-n') || b.getAttribute('data-k')); });
+    pinDlg.addEventListener('keydown', function (e) {
+      if (/^[0-9]$/.test(e.key)) { e.preventDefault(); pinKey(e.key); }
+      else if (e.key === 'Backspace') { e.preventDefault(); pinKey('del'); }
+      else if (e.key === 'Enter' && $('pin-go').hidden) { e.preventDefault(); pinKey('go'); }
+    });
+    $('keyhole').addEventListener('click', function () {
+      pin = ''; pinBusy = false; pinWaiting = false; drawPin(); pinErr('');
+      pinPad.hidden = false; $('pin-go').hidden = true;
+      $('pin-h').textContent = 'Members only'; pinNote('Enter the PIN.');
+      // Wake the hidden game while the PIN is typed, so it is usually up by the time it is checked.
+      pinStop = knock(SECRET, function (state) {
+        pinState = state;
+        if (state === 'stuck') { pinWaiting = false; pinNote('It isn’t answering. Try again in a moment.'); }
+        if (state === 'ready' && pinWaiting) { pinWaiting = false; pinNote('Enter the PIN.'); sendPin(); }
+      });
+      pinDlg.showModal();
+    });
+    pinDlg.addEventListener('close', function () { if (pinStop) pinStop(); pinStop = null; pin = ''; });
+    pinDlg.addEventListener('click', function (e) { if (e.target === pinDlg) pinDlg.close(); });
+  }
 })();

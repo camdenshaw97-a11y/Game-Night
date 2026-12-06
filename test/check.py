@@ -48,6 +48,14 @@ class Games:
         host = req.url.split('/')[2]
         path = '/' + req.url.split('/', 3)[3] if req.url.count('/') > 2 else '/'
         mode = self.mode.get(host, 'awake')
+        if path.startswith('/unlock'):
+            cors = {'access-control-allow-origin': '*'}
+            if req.method == 'OPTIONS': return route.fulfill(status=204, headers=cors)
+            self.unlocks = getattr(self, 'unlocks', 0) + 1
+            body = req.post_data or ''
+            if '"pin":"1357"' in body.replace(' ', ''):
+                return route.fulfill(status=200, headers=cors, content_type='application/json', body='{"ok":true,"ticket":"T1"}')
+            return route.fulfill(status=403, headers=cors, content_type='application/json', body='{"ok":false,"why":"wrong"}')
         if path.startswith('/qr.svg'):
             self.knocks[host] = self.knocks.get(host, 0) + 1
             self.first.setdefault(host, time.time())
@@ -180,6 +188,31 @@ def main():
         page.clock.run_for(140000)
         check('gives up after 2½ minutes and says so', 'taking longer than usual' in page.text_content('#wait-head'), page.text_content('#wait-head'))
         page.screenshot(path=str(SHOTS / 'desktop-stuck.png'))
+        page.context.close()
+
+        # ---- the hidden game behind the lock
+        games, errors = Games(), []
+        page = new_page(browser, games, errors=errors)
+        page.goto(base); page.wait_for_load_state('networkidle')
+        body = page.inner_text('body')
+        check('the hidden game is not named anywhere on the page', 'Spicy' not in body and 'spicy' not in page.inner_text('.rack'))
+        check('the lock is in the footer', page.is_visible('#keyhole'))
+        page.click('#keyhole'); page.wait_for_selector('#pin[open]')
+        page.wait_for_function("document.getElementById('pin-note').textContent === 'Enter the PIN.'")
+        for k in '9999': page.keyboard.press(k)
+        page.keyboard.press('Enter')
+        page.wait_for_function("document.getElementById('pin-err').textContent.length > 0")
+        check('a wrong PIN says so', page.inner_text('#pin-err') == 'That’s not it.', page.inner_text('#pin-err'))
+        check('…and nothing opens', page.is_hidden('#pin-go'))
+        for k in '1357': page.click('#pin-pad button[data-n="%s"]' % k)
+        page.click('#pin-pad button[data-k="go"]')
+        page.wait_for_selector('#pin-go:not([hidden])')
+        page.wait_for_timeout(250); page.screenshot(path=str(SHOTS / 'desktop-pin.png'))
+        check('the right PIN offers the way in', page.text_content('#pin-main') == 'Put it on this screen')
+        check('the PIN was checked by the game, twice in all', getattr(games, 'unlocks', 0) == 2, getattr(games, 'unlocks', 0))
+        page.click('#pin-main'); page.wait_for_selector('#landed')
+        check('lands on the hidden game\'s big screen with the ticket', page.inner_text('#landed') == 'spicy-bingo.onrender.com/tv?ticket=T1', page.inner_text('#landed'))
+        check('no errors around the PIN pad', [e for e in errors if '403' not in e] == [], errors)
         page.context.close()
 
         # ---- on a phone
