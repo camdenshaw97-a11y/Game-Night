@@ -3,7 +3,7 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
-## 1.5.0 · December 6, 2026
+## 1.5.0 · December 6, 2026 · commit `c22e643`
 
 **A hidden lock for Spicy Bingo**
 - A small, faint lock at the very bottom of the page, next to the version number. Tapping it opens
