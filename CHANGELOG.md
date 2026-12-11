@@ -3,6 +3,26 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.7.0 · December 11, 2026 · commit (pending)
+
+**Game Night as an app on your phone**
+- Game Night can now go on a phone's home screen and open like a real app: full screen, its own
+  icon, no browser bars. No App Store and no computer needed, so it works on any iPhone or Android.
+- A new **Get the app** button under Join a game opens a big QR code for the hub, a **Share the
+  link** button (AirDrop, Messages, WhatsApp… whatever the phone offers), and step-by-step
+  "Add to Home Screen" instructions for that phone. On Android phones that offer it, there is a
+  one-tap **Install the app** button instead of the steps. On a computer it reads **Get it on your
+  phone** and shows the code to scan.
+- Once Game Night is on someone's home screen, the button reads **Share with a friend**: hold the
+  phone out, a friend scans the code, and they add it too. That's how it spreads at a party.
+- The app keeps a copy of the hub's own page, pictures and lettering, so it opens instantly even on
+  bad Wi-Fi. The games themselves still need the internet. New versions show up on the next open.
+- Long-press the app icon on Android for **Join a game** and **Share** shortcuts.
+- New Android icon that fits round and squircle icon shapes without clipping the boxes.
+- The hidden game isn't mentioned anywhere in the new parts.
+- `npm test` now checks 95 things (24 new ones: the app details, the helper, opening offline, the
+  share box on a computer, an iPhone, an installed iPhone and an Android phone).
+
 ## 1.6.0 · December 11, 2026 · commit `2d988bb`
 
 **Join a game**

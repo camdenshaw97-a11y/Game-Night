@@ -77,10 +77,10 @@ class Games:
             return route.fulfill(status=200, content_type='image/svg+xml', body=SVG)
         return route.fulfill(status=200, content_type='text/html', body='<title>game</title><h1 id="landed">' + host + path + '</h1>')
 
-def new_page(browser, games, phone=False, errors=None):
+def new_page(browser, games, phone=False, errors=None, block_sw=True):
     kw = dict(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True) if phone \
         else dict(viewport={'width': 1440, 'height': 900})
-    ctx = browser.new_context(**kw)
+    ctx = browser.new_context(service_workers='block' if block_sw else 'allow', **kw)
     ctx.route('**://*.onrender.com/**', games.handle)
     page = ctx.new_page()
     if errors is not None:
@@ -316,6 +316,81 @@ def main():
         check('phone: the join box fits the screen', page.evaluate("(() => { const r = document.getElementById('join').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })()"))
         check('phone: the code box and Join button sit side by side', page.evaluate("(() => { const i = document.getElementById('join-code').getBoundingClientRect(), b = document.querySelector('.joinfield .btn').getBoundingClientRect(); return b.left > i.right && Math.abs(b.top - i.top) < 4 && i.width > 120; })()"))
         page.wait_for_timeout(250); page.screenshot(path=str(SHOTS / 'phone-join.png'), full_page=True)
+        page.context.close()
+
+        # ---- the app: installable, works offline, and easy to pass on
+        games, errors = Games(), []
+        page = new_page(browser, games, errors=errors, block_sw=False)
+        page.goto(base); page.wait_for_load_state('networkidle')
+        man = page.evaluate("fetch('manifest.webmanifest').then(r => r.json())")
+        check('app manifest: standalone, starts on the hub, named Game Night', man.get('display') == 'standalone' and man.get('start_url') == './' and man.get('name') == 'Game Night', man)
+        sizes = {(i['sizes'], i.get('purpose', 'any')) for i in man['icons']}
+        check('app manifest: 192 and 512 icons plus a maskable one', ('192x192', 'any') in sizes and ('512x512', 'any') in sizes and ('512x512', 'maskable') in sizes, sizes)
+        check('every app icon loads', page.evaluate("Promise.all(%s.map(s => fetch(s).then(r => r.ok))).then(a => a.every(Boolean))" % __import__('json').dumps([i['src'] for i in man['icons']] + ['icon-180.png', 'share-qr.svg'])))
+        check('app manifest: Join and Share shortcuts', [x['url'] for x in man.get('shortcuts', [])] == ['./#join', './#share'], man.get('shortcuts'))
+        check('iPhone home-screen tags are in the page', all(t in html for t in ['apple-mobile-web-app-capable', 'apple-mobile-web-app-title', 'apple-touch-icon', 'apple-mobile-web-app-status-bar-style']))
+        page.wait_for_function('navigator.serviceWorker && navigator.serviceWorker.controller', timeout=10000)
+        check('the app helper (service worker) is running', page.evaluate("navigator.serviceWorker.controller.scriptURL").endswith('sw.js?v=' + page.inner_text('#ver')))
+        page.locator('.box', has_text='Friend Feud').click()
+        page.wait_for_selector('#status[data-state="ready"]', timeout=3000)
+        check('with the helper running, waking a game still reaches the game', games.knocks.get('feudnight.onrender.com', 0) >= 1, games.knocks)
+        page.keyboard.press('Escape')
+        page.wait_for_selector('#box:not([open])', state='attached')
+        page.context.set_offline(True)
+        page.goto(base); page.wait_for_selector('.box')
+        check('offline: the app still opens with every box', page.locator('.box').count() == n)
+        check('offline: lettering and pictures come from the copy', page.evaluate("[...document.querySelectorAll('.box img')].every(i => i.complete && i.naturalWidth > 0)"))
+        page.context.set_offline(False)
+        check('computer: the button offers it for your phone', page.text_content('#share-open') == 'Get it on your phone', page.text_content('#share-open'))
+        page.click('#share-open'); page.wait_for_selector('#share[open]')
+        check('the share box shows the QR code', page.evaluate("(() => { const i = document.querySelector('#share .qr img'); return i.complete && i.naturalWidth > 0 && i.getBoundingClientRect().width > 150; })()"))
+        check('computer: no phone steps', page.is_hidden('#install-steps'))
+        check('the hidden game is not in the share box', 'Spicy' not in page.inner_text('#share'))
+        page.context.grant_permissions(['clipboard-read', 'clipboard-write'], origin=base.rstrip('/'))
+        page.evaluate('delete Navigator.prototype.share')
+        page.click('#share-send'); page.wait_for_function("document.getElementById('share-said').textContent.length > 0")
+        check('no share sheet: the link is copied instead', page.text_content('#share-said').startswith('Link copied') and page.evaluate('navigator.clipboard.readText()') == 'https://friendgamenight.onrender.com/', page.text_content('#share-said'))
+        page.wait_for_timeout(250); page.screenshot(path=str(SHOTS / 'desktop-share.png'))
+        page.keyboard.press('Escape')
+        page.goto(base + '#share'); page.wait_for_selector('#share[open]')
+        check('…/#share opens the share box (the app shortcut)', True)
+        check('no errors around the app and sharing', [e for e in errors if 'onrender.com' not in e and 'ERR_INTERNET_DISCONNECTED' not in e] == [], errors)
+        page.context.close()
+
+        IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
+        ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'
+        def phone_as(ua, standalone=False):
+            ctx = browser.new_context(service_workers='block', viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True, user_agent=ua)
+            ctx.route('**://*.onrender.com/**', Games().handle)
+            if standalone: ctx.add_init_script("Object.defineProperty(navigator, 'standalone', { get: () => true })")
+            pg = ctx.new_page(); pg.goto(base); pg.wait_for_load_state('networkidle')
+            return pg
+
+        page = phone_as(IPHONE)
+        check('iPhone: the button says Get the app', page.text_content('#share-open') == 'Get the app', page.text_content('#share-open'))
+        page.tap('#share-open'); page.wait_for_selector('#share[open]')
+        steps = page.inner_text('#install-list')
+        check('iPhone: Add to Home Screen steps', page.is_visible('#install-steps') and 'Add to Home Screen' in steps and 'Share' in steps, steps)
+        check('iPhone: the share box fits the screen', page.evaluate("(() => { const r = document.getElementById('share').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })()"))
+        page.wait_for_timeout(250); page.screenshot(path=str(SHOTS / 'phone-share-iphone.png'), full_page=True)
+        page.context.close()
+
+        page = phone_as(IPHONE, standalone=True)
+        check('installed: the button says Share with a friend', page.text_content('#share-open') == 'Share with a friend', page.text_content('#share-open'))
+        page.tap('#share-open'); page.wait_for_selector('#share[open]')
+        check('installed: no install steps, just the code and the link', page.is_hidden('#install-steps') and page.is_visible('#share-send'))
+        page.wait_for_timeout(250); page.screenshot(path=str(SHOTS / 'phone-share-installed.png'), full_page=True)
+        page.context.close()
+
+        page = phone_as(ANDROID)
+        page.tap('#share-open'); page.wait_for_selector('#share[open]')
+        check('Android: menu steps when the browser has no install prompt', 'Install app' in page.inner_text('#install-list') and page.is_hidden('#install-now'))
+        page.evaluate("(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => { window.prompted = true; }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e); })()")
+        check('Android: with the install prompt, one Install button instead', page.is_visible('#install-now') and page.is_hidden('#install-steps'))
+        page.tap('#install-now'); page.wait_for_function('window.prompted === true')
+        page.wait_for_function("document.getElementById('share-said').textContent.startsWith('Installed')")
+        check('Android: Install asks the browser, then says where it went', page.is_hidden('#install-now'))
+        page.wait_for_timeout(250); page.screenshot(path=str(SHOTS / 'phone-share-android.png'), full_page=True)
         page.context.close()
         browser.close()
     srv.shutdown()

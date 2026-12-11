@@ -10,8 +10,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Game Night">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=1.6.0">
+<link rel="stylesheet" href="style.css?v=1.7.0">
 </head>
 <body>
 
@@ -21,6 +25,9 @@
   <div class="joinrow">
     <button class="btn main joinbtn" id="join-open" type="button" aria-haspopup="dialog">Join a game</button>
     <span class="joinwhy">Someone already started one? Get in with their room code.</span>
+  </div>
+  <div class="sharerow">
+    <button class="btn sharebtn" id="share-open" type="button" aria-haspopup="dialog">Get the app</button>
   </div>
 </header>
 
@@ -125,6 +132,26 @@
   </div>
 </dialog>
 
+<dialog id="share" aria-labelledby="share-h">
+  <div class="inside">
+    <h2 class="pinhead" id="share-h">Get the app</h2>
+    <p class="pinnote" id="share-lede">Point a phone camera at the code to open Game Night.</p>
+    <figure class="qr"><img src="share-qr.svg" alt="QR code for friendgamenight.onrender.com" width="240" height="240"></figure>
+    <p class="shareurl">friendgamenight.onrender.com</p>
+    <div class="acts">
+      <button class="btn main" id="share-send" type="button">Share the link</button>
+      <button class="btn" id="install-now" type="button" hidden>Install the app</button>
+    </div>
+    <p class="hint" id="share-said" role="status"></p>
+    <div class="steps" id="install-steps">
+      <h3 id="install-h">Put it on your home screen</h3>
+      <ol id="install-list"></ol>
+      <p class="hint" id="install-after">It opens full screen with its own icon, like any other app. No App Store, no account.</p>
+    </div>
+    <form method="dialog" class="pinclose"><button class="btn">Close</button></form>
+  </div>
+</dialog>
+
 <dialog id="pin" aria-labelledby="pin-h">
   <div class="inside">
     <div class="pinlock" aria-hidden="true">🔒</div>
@@ -141,7 +168,7 @@
   </div>
 </dialog>
 
-<script src="games.js?v=1.6.0"></script>
-<script src="hub.js?v=1.6.0"></script>
+<script src="games.js?v=1.7.0"></script>
+<script src="hub.js?v=1.7.0"></script>
 </body>
 </html>

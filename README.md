@@ -23,6 +23,22 @@ Also add the game's link to the short fallback list inside `<noscript>` in `publ
 - Only the game whose box is open gets woken. The free plan's 750 hours a month are shared by all
   the games, so the hub never wakes them all at once.
 
+## The app
+
+The hub installs on phones like an app (no App Store): open it, then Add to Home Screen. It then
+opens full screen with its own icon.
+
+- `public/manifest.webmanifest` names it, sets the icons (`icon-192.png`, `icon-512.png`, and
+  `icon-maskable-512.png` for Android's round and squircle icons) and two long-press shortcuts
+  (Join a game, Share). iPhones read the `apple-*` tags at the top of `index.html` instead.
+- `public/sw.js` (the service worker) keeps a copy of the hub's own files so the app opens fast on
+  bad Wi-Fi, or with none. Page, script and styles come from the network first, so a new version
+  shows on the next open. It never touches the games or their wake-up knocks. It reads the box
+  pictures and fonts to keep from `games.js` and `style.css`, so a new game needs nothing here.
+- The **Get the app** button opens a QR code (`public/share-qr.svg`, made once from the hub's
+  address with Python's `segno`), a Share button (AirDrop, Messages…) and home-screen steps for
+  that phone. Once installed, the same button reads **Share with a friend**.
+
 ## Render settings
 
 New → Static Site → this repo. Build command: leave empty. Publish directory: `public`.

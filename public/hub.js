@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.6.0';
+  var VERSION = '1.7.0';
   var GAMES = window.GAMES || [];
 
   var TRY_MS = 25000;        // how long one knock on the door may take before knocking again
@@ -409,6 +409,96 @@
     };
     window.addEventListener('hashchange', joinFromLink);
     if (document.readyState === 'complete') joinFromLink(); else window.addEventListener('load', joinFromLink);
+  }
+
+  /* ------------------------------------------------- the app, and sharing it */
+
+  // Game Night installs like an app: on a phone it can go on the home screen and then opens full
+  // screen with its own icon (manifest.webmanifest, plus sw.js, which keeps a copy of the hub's own
+  // files so it opens fast on bad Wi-Fi). Nothing comes from an app store, so it spreads phone to
+  // phone: the Share box shows a QR code a friend scans, and a Share button for AirDrop or a text.
+  var HOME = 'https://friendgamenight.onrender.com/';
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js?v=' + VERSION).catch(function () {}); });
+  }
+
+  var shareDlg = $('share');
+  if (shareDlg) {
+    var ua = navigator.userAgent || '';
+    var isIOS = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    var isAndroid = /Android/i.test(ua);
+    var onPhone = isPhone || isIOS || isAndroid;
+    var installed = function () {
+      return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    };
+    var askInstall = null;    // Android/Chrome's own "install this app" prompt, kept for the Install button
+
+    var STEPS = {
+      ios: ['Tap the <strong>Share</strong> button (the square with an arrow). On newer iPhones it is in the <strong>•••</strong> menu by the address bar.',
+            'Scroll down and tap <strong>Add to Home Screen</strong>.',
+            'Tap <strong>Add</strong>. If you see <strong>Open as Web App</strong>, leave it on.'],
+      android: ['Tap the browser menu: the <strong>⋮</strong> at the top right.',
+                'Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.',
+                'Tap <strong>Install</strong>.']
+    };
+
+    var drawShare = function () {
+      var home = installed(), btn = $('share-open');
+      btn.textContent = home ? 'Share with a friend' : onPhone ? 'Get the app' : 'Get it on your phone';
+      $('share-h').textContent = home ? 'Share Game Night' : onPhone ? 'Get the app' : 'Get it on your phone';
+      $('share-lede').textContent = home
+        ? 'Friends point their phone camera at this code, or you send them the link. Then they add it to their home screen too.'
+        : onPhone ? 'Add Game Night to your home screen and it opens like any other app. To pass it on, a friend just scans this code.'
+        : 'Point a phone camera at this code to open Game Night there, then add it to the home screen.';
+      $('install-now').hidden = home || !askInstall;
+      var steps = home || !onPhone || askInstall ? null : isIOS ? STEPS.ios : STEPS.android;
+      $('install-steps').hidden = !steps;
+      $('install-list').innerHTML = steps ? steps.map(function (t) { return '<li><span>' + t + '</span></li>'; }).join('') : '';
+    };
+
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); askInstall = e; drawShare(); });
+    window.addEventListener('appinstalled', function () { askInstall = null; drawShare(); });
+    $('install-now').addEventListener('click', function () {
+      if (!askInstall) return;
+      var ask = askInstall; askInstall = null;
+      ask.prompt();
+      (ask.userChoice || Promise.resolve({})).then(function (c) {
+        if (c && c.outcome === 'accepted') $('share-said').textContent = 'Installed. Look for Game Night on your home screen.';
+        drawShare();
+      });
+    });
+
+    var said = function (t) { $('share-said').textContent = t; };
+    $('share-send').addEventListener('click', function () {
+      said('');
+      var data = { title: 'Game Night', text: 'Game Night: party games we play from our phones. Open it, then add it to your home screen.', url: HOME };
+      var copy = function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(HOME).then(function () { said('Link copied. Paste it in a text to a friend.'); },
+            function () { said('Send your friends this address: ' + HOME); });
+        } else said('Send your friends this address: ' + HOME);
+      };
+      if (navigator.share) navigator.share(data).catch(function (e) { if (!e || e.name !== 'AbortError') copy(); });
+      else copy();
+    });
+
+    var openShare = function () {
+      if (dlg.open) dlg.close();
+      if (joinDlg && joinDlg.open) joinDlg.close();
+      said(''); drawShare();
+      if (!shareDlg.open) shareDlg.showModal();
+      $('share-send').focus();
+    };
+    $('share-open').addEventListener('click', openShare);
+    shareDlg.addEventListener('close', function () {
+      if (/^#share$/i.test(location.hash)) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    });
+    shareDlg.addEventListener('click', function (e) { if (e.target === shareDlg) shareDlg.close(); });
+    var shareFromLink = function () { if (/^#share$/i.test(location.hash)) openShare(); };
+    window.addEventListener('hashchange', shareFromLink);
+    if (document.readyState === 'complete') shareFromLink(); else window.addEventListener('load', shareFromLink);
+    if (window.matchMedia) { var mq = matchMedia('(display-mode: standalone)'); if (mq.addEventListener) mq.addEventListener('change', drawShare); }
+    drawShare();
   }
 
   /* ---------------------------------------------------- the hidden game */
