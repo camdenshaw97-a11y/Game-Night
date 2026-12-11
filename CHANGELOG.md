@@ -3,6 +3,28 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.6.0 · December 11, 2026
+
+**Join a game**
+- A gold **Join a game** button at the top of the page, for friends who weren't there when the
+  game was started. They type the four-letter room code and land in that room on their phone, so
+  the host only ever shares this one address, never each game's own link.
+- Every game's room codes now start with that game's own letter (Feud **F**, Jeopardy **J**, Wheel
+  **W**, Monopoly **M**, Clue **C**, Legendary Friends **L**, Bingo **B**, Settlers **S**,
+  Household Names **H**, Frequency **R**, Friend or Faux **X**). The page reads the first letter,
+  wakes only that one game, asks it whether the room is open, and sends the friend in. A wrong or
+  finished code says so instead of dropping them into the game.
+- No code? Pick the game your host started from the list under the code box. One room open: you go
+  straight in. Several: they are listed with their codes and how many people are in. None: it says
+  so, and offers to open the game anyway.
+- Links work too: `…/#join` opens the join box, and `…/?code=FKMT` (or `…/#join-FKMT`) looks for
+  that room right away.
+- The hidden game is not in the list and is never asked.
+- This needed a small change in each of the eleven games (the code letter and a `/rooms` address
+  that lists open rooms); each game's own changelog has it. A game that hasn't been updated still
+  works: the code is simply handed to the game.
+- `npm test` now checks 71 things (24 new ones for joining, on a computer and a phone).
+
 ## 1.5.0 · December 6, 2026 · commit `c22e643`
 
 **A hidden lock for Spicy Bingo**

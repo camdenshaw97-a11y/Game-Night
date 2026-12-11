@@ -198,6 +198,35 @@ dialog[open] { animation: lift .18s ease-out; }
 .pinclose { margin-top: .9rem; }
 .pinclose .btn { min-height: 2.8rem; }
 
+/* --------------------------------------------------------- join a game */
+.joinrow { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.25rem; }
+.joinrow .joinbtn { width: auto; min-width: 15rem; padding-left: 2rem; padding-right: 2rem; margin: 0 0 6px; }
+.joinwhy { color: var(--muted); font-weight: 500; max-width: 22rem; }
+#join { width: min(30rem, calc(100vw - 1.5rem)); }
+#join .pinhead { margin-bottom: 1rem; }
+#join-start[hidden], #join-wait[hidden] { display: none; }
+.joinform label { display: block; font-size: .8rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); margin-bottom: .45rem; }
+.joinfield { display: grid; grid-template-columns: 1fr auto; gap: .75rem; align-items: start; }
+.joinfield input {
+  min-width: 0; height: 4.25rem; padding: 0 1rem; border-radius: 18px; border: 2px solid var(--line); background: var(--ground); color: var(--text);
+  font: 400 2.4rem/1 var(--display); letter-spacing: .3em; text-transform: uppercase; text-align: center;
+}
+.joinfield input::placeholder { color: #3a4aa8; }
+.joinfield input:focus { border-color: var(--gold); outline: none; }
+.joinfield .btn.main { width: auto; padding: .8rem 1.5rem 0; }
+.joinor { margin: .6rem 0 .75rem; padding-top: 1rem; border-top: 1.5px solid var(--line-soft); color: var(--soft); font-weight: 600; }
+.joinlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: .55rem; }
+.joinlist:empty { display: none; }
+#join-rooms { margin-bottom: 1.25rem; grid-template-columns: 1fr; }
+.joingame, .joinroom {
+  display: flex; align-items: center; gap: .7rem; min-height: 3.2rem; padding: .5rem .8rem; text-align: left; cursor: pointer;
+  font: 700 1rem/1.2 var(--ui); color: var(--text); background: var(--panel-hi); border: 0; border-left: 6px solid var(--trim, var(--gold)); border-radius: 12px;
+}
+.joingame:hover, .joinroom:hover { background: var(--line); }
+.joingame img { width: 1.9rem; height: 1.9rem; flex: none; }
+.joinroom b { font: 400 1.7rem/1 var(--display); letter-spacing: .14em; color: var(--gold); }
+.joinroom span { color: var(--soft); font-weight: 600; }
+
 @media (prefers-reduced-motion: reduce) {
   .box, .bar i, .btn { transition: none; }
   .box:hover, .box:focus-visible, .box:active { transform: none; }

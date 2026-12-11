@@ -11,13 +11,17 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=1.5.0">
+<link rel="stylesheet" href="style.css?v=1.6.0">
 </head>
 <body>
 
 <header class="top">
   <h1>Game <span>Night</span></h1>
   <p class="lede">Pick a box. One screen shows the board, and everyone plays from their phone.</p>
+  <div class="joinrow">
+    <button class="btn main joinbtn" id="join-open" type="button" aria-haspopup="dialog">Join a game</button>
+    <span class="joinwhy">Someone already started one? Get in with their room code.</span>
+  </div>
 </header>
 
 <main>
@@ -47,7 +51,7 @@
     <ol>
       <li><span><strong>Open this page on the computer plugged into the TV</strong> and pick a game.</span></li>
       <li><span><strong>The TV shows a QR code</strong> and a four-letter room code.</span></li>
-      <li><span><strong>Everyone scans it with their phone.</strong> No app, no account.</span></li>
+      <li><span><strong>Everyone scans it with their phone,</strong> or opens this page and taps Join a game. No app, no account.</span></li>
     </ol>
     <p class="nap">Games nap when nobody is playing. The first person in waits up to a minute while one wakes up, and after that it is quick for everybody.</p>
   </section>
@@ -92,6 +96,35 @@
   </div>
 </dialog>
 
+<dialog id="join" aria-labelledby="join-h">
+  <div class="inside">
+    <h2 class="pinhead" id="join-h">Join a game</h2>
+    <div id="join-start">
+      <form class="joinform" id="join-form" autocomplete="off" novalidate>
+        <label for="join-code">Room code</label>
+        <div class="joinfield">
+          <input id="join-code" name="code" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="ABCD" aria-describedby="join-err">
+          <button class="btn main" type="submit">Join</button>
+        </div>
+      </form>
+      <p class="pinerr" id="join-err" role="alert"></p>
+      <p class="joinor">No code? Pick the game your host started.</p>
+      <div class="joinlist" id="join-games"></div>
+    </div>
+    <div id="join-wait" hidden>
+      <p class="waithead" id="join-head" role="status"></p>
+      <div class="bar" id="join-barbox" aria-hidden="true"><i id="join-bar"></i></div>
+      <p class="waitnote" id="join-note"></p>
+      <div class="joinlist" id="join-rooms"></div>
+      <div class="acts">
+        <button class="btn" id="join-back" type="button">Back</button>
+        <a class="btn" id="join-anyway" href="#" hidden>Open it anyway</a>
+      </div>
+    </div>
+    <form method="dialog" class="pinclose"><button class="btn">Close</button></form>
+  </div>
+</dialog>
+
 <dialog id="pin" aria-labelledby="pin-h">
   <div class="inside">
     <div class="pinlock" aria-hidden="true">🔒</div>
@@ -108,7 +141,7 @@
   </div>
 </dialog>
 
-<script src="games.js?v=1.5.0"></script>
-<script src="hub.js?v=1.5.0"></script>
+<script src="games.js?v=1.6.0"></script>
+<script src="hub.js?v=1.6.0"></script>
 </body>
 </html>

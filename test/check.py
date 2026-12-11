@@ -37,6 +37,8 @@ class Games:
         self.first = {}       # host -> time of first knock
         self.knocks = {}      # host -> count
         self.held = []        # requests being held open
+        self.rooms = {}       # host -> list of open rooms for /rooms, or None for a game too old to answer
+        self.asked = {}       # host -> how many times /rooms was asked
     def release(self):
         for r in self.held: r.fulfill(status=200, content_type='image/svg+xml', body=SVG)
         self.held = []
@@ -56,6 +58,12 @@ class Games:
             if '"pin":"1357"' in body.replace(' ', ''):
                 return route.fulfill(status=200, headers=cors, content_type='application/json', body='{"ok":true,"ticket":"T1"}')
             return route.fulfill(status=403, headers=cors, content_type='application/json', body='{"ok":false,"why":"wrong"}')
+        if path.startswith('/rooms'):
+            self.asked[host] = self.asked.get(host, 0) + 1
+            rooms = self.rooms.get(host, [])
+            if rooms is None: return route.fulfill(status=404, content_type='text/plain', body='Not found')
+            return route.fulfill(status=200, headers={'access-control-allow-origin': '*'}, content_type='application/json',
+                                 body=__import__('json').dumps({'rooms': rooms}))
         if path.startswith('/qr.svg'):
             self.knocks[host] = self.knocks.get(host, 0) + 1
             self.first.setdefault(host, time.time())
@@ -190,6 +198,77 @@ def main():
         page.screenshot(path=str(SHOTS / 'desktop-stuck.png'))
         page.context.close()
 
+        # ---- join a game: by code, by picking, wrong codes, and only one game woken
+        games, errors = Games(), []
+        page = new_page(browser, games, errors=errors)
+        page.goto(base); page.wait_for_load_state('networkidle')
+        check('Join a game button is at the top', page.is_visible('#join-open') and page.text_content('#join-open') == 'Join a game')
+        letters = page.evaluate('GAMES.map(g => g.code)')
+        check('every game has its own code letter', all(letters) and len(set(letters)) == len(letters), letters)
+        page.click('#join-open'); page.wait_for_selector('#join[open]')
+        check('the code box has the focus', page.evaluate("document.activeElement.id") == 'join-code')
+        check('the pick list holds every game on the shelf', page.locator('#join-games .joingame').count() == n)
+        check('the hidden game is not in the pick list', 'Spicy' not in page.inner_text('#join'))
+        check('opening it wakes nothing', sum(games.knocks.values()) == 0, games.knocks)
+        page.wait_for_timeout(250); page.screenshot(path=str(SHOTS / 'desktop-join.png'))
+        page.fill('#join-code', 'ab'); page.keyboard.press('Enter')
+        check('a short code says so', page.inner_text('#join-err') == 'Room codes are four letters.', page.inner_text('#join-err'))
+        page.fill('#join-code', 'zzzz'); page.keyboard.press('Enter')
+        check('a code no game makes says so, and wakes nothing', 'doesn’t match any game' in page.inner_text('#join-err') and sum(games.knocks.values()) == 0, page.inner_text('#join-err'))
+        games.rooms['clue-4fcu.onrender.com'] = [{'code': 'CKLM', 'players': 3, 'started': False, 'idle': 0}]
+        page.fill('#join-code', 'cqqq'); page.keyboard.press('Enter')
+        page.wait_for_function("document.getElementById('join-head').textContent.startsWith('No room')")
+        check('a code that isn\'t open in that game says so', page.text_content('#join-head') == 'No room CQQQ in Friend Clue', page.text_content('#join-head'))
+        check('…and only Clue was woken', set(games.knocks) == {'clue-4fcu.onrender.com'}, games.knocks)
+        page.screenshot(path=str(SHOTS / 'desktop-join-wrong.png'))
+        page.click('#join-back')
+        games.mode['settlers-of-friends.onrender.com'] = ('asleep', 4)
+        games.rooms['settlers-of-friends.onrender.com'] = [{'code': 'SKLM', 'players': 3, 'started': False, 'idle': 0}]
+        page.evaluate('location.hash = "#join"')
+        page.fill('#join-code', 's k l m'); page.keyboard.press('Enter')
+        page.wait_for_selector('#join-wait:not([hidden])')
+        check('waits for the game to wake', page.text_content('#join-head') == 'Finding room SKLM', page.text_content('#join-head'))
+        page.wait_for_selector('#landed', timeout=15000)
+        check('a right code lands in that room on the player page', page.inner_text('#landed') == 'settlers-of-friends.onrender.com/?code=SKLM', page.inner_text('#landed'))
+        page.go_back(); page.wait_for_selector('.box')
+        page.keyboard.press('Escape')
+
+        # picking a game: one room goes straight in, several are listed, none says so
+        games.rooms['bingo-9asx.onrender.com'] = [{'code': 'BXYZ', 'players': 4, 'started': True, 'idle': 1}]
+        page.evaluate('location.hash = "#join"'); page.wait_for_selector('#join[open]')
+        page.locator('#join-games .joingame', has_text='Friend Bingo').click()
+        page.wait_for_selector('#landed', timeout=8000)
+        check('picking a game with one room goes straight in', page.inner_text('#landed') == 'bingo-9asx.onrender.com/?code=BXYZ', page.inner_text('#landed'))
+        page.go_back(); page.wait_for_selector('.box')
+        if page.evaluate("document.getElementById('join').open"): page.keyboard.press('Escape')
+        games.rooms['friend-jeopardy.onrender.com'] = [{'code': 'JBCD', 'players': 2, 'started': False, 'idle': 0}, {'code': 'JFGH', 'players': 5, 'started': True, 'idle': 3}]
+        page.click('#join-open')
+        page.locator('#join-games .joingame', has_text='Friend Jeopardy').click()
+        page.wait_for_selector('#join-rooms .joinroom')
+        check('several rooms are listed to pick from', page.locator('#join-rooms .joinroom').count() == 2)
+        check('…each with its code and who is in', 'JFGH' in page.inner_text('#join-rooms') and '5 players · playing' in page.inner_text('#join-rooms'), page.inner_text('#join-rooms'))
+        page.wait_for_timeout(250); page.screenshot(path=str(SHOTS / 'desktop-join-pick.png'))
+        page.locator('#join-rooms .joinroom', has_text='JFGH').click(); page.wait_for_selector('#landed')
+        check('picking a room lands in it', page.inner_text('#landed') == 'friend-jeopardy.onrender.com/?code=JFGH', page.inner_text('#landed'))
+        page.go_back(); page.wait_for_selector('.box')
+        if page.evaluate("document.getElementById('join').open"): page.keyboard.press('Escape')
+        page.click('#join-open')
+        page.locator('#join-games .joingame', has_text='Friend Wheel').click()
+        page.wait_for_function("document.getElementById('join-head').textContent.startsWith('Nobody')")
+        check('a game nobody has started says so', page.text_content('#join-head') == 'Nobody is playing Friend Wheel yet', page.text_content('#join-head'))
+        check('…and offers to open it', page.get_attribute('#join-anyway', 'href') == 'https://wheel-of-fortune-ov4a.onrender.com/')
+        page.click('#join-back')
+        # a game too old to list its rooms: hand the code to the game itself
+        games.rooms['friend-monopoly.onrender.com'] = None
+        page.fill('#join-code', 'MABC'); page.keyboard.press('Enter'); page.wait_for_selector('#landed')
+        check('a game that can\'t list rooms still gets the code', page.inner_text('#landed') == 'friend-monopoly.onrender.com/?code=MABC', page.inner_text('#landed'))
+        page.goto(base + '?code=fqrs'); page.wait_for_selector('#join[open]')
+        page.wait_for_function("document.getElementById('join-head').textContent.startsWith('No room')")
+        check('a link with ?code= looks for that room', page.text_content('#join-head') == 'No room FQRS in Friend Feud', page.text_content('#join-head'))
+        check('the hidden game was never asked', 'spicy-bingo.onrender.com' not in games.knocks and 'spicy-bingo.onrender.com' not in games.asked)
+        check('no errors around joining', [e for e in errors if '404' not in e] == [], errors)
+        page.context.close()
+
         # ---- the hidden game behind the lock
         games, errors = Games(), []
         page = new_page(browser, games, errors=errors)
@@ -232,6 +311,11 @@ def main():
         back(page)
         page.locator('.box', has_text='Friend Wheel').tap()
         check('phone: a TV game says "Join on this phone"', page.text_content('#act-main') == 'Join on this phone')
+        page.keyboard.press('Escape')
+        page.tap('#join-open'); page.wait_for_selector('#join[open]')
+        check('phone: the join box fits the screen', page.evaluate("(() => { const r = document.getElementById('join').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })()"))
+        check('phone: the code box and Join button sit side by side', page.evaluate("(() => { const i = document.getElementById('join-code').getBoundingClientRect(), b = document.querySelector('.joinfield .btn').getBoundingClientRect(); return b.left > i.right && Math.abs(b.top - i.top) < 4 && i.width > 120; })()"))
+        page.wait_for_timeout(250); page.screenshot(path=str(SHOTS / 'phone-join.png'), full_page=True)
         page.context.close()
         browser.close()
     srv.shutdown()

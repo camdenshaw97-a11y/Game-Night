@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.5.0';
+  var VERSION = '1.6.0';
   var GAMES = window.GAMES || [];
 
   var TRY_MS = 25000;        // how long one knock on the door may take before knocking again
@@ -244,6 +244,172 @@
   // loading spinner going for as long as the game takes to wake.)
   window.addEventListener('hashchange', fromHash);
   if (document.readyState === 'complete') fromHash(); else window.addEventListener('load', fromHash);
+
+  /* ---------------------------------------------------------- join a game */
+
+  // For friends who weren't there when the game was started. Every game's room codes begin with
+  // that game's own letter (code in games.js), so a typed code says which game to wake: only that
+  // one is woken. Once it is up, the game is asked which rooms it has open (/rooms), so a wrong
+  // code is caught here rather than in the game. Without a code, picking a game lists its open
+  // rooms. The hidden game is never in this list and never asked.
+  var joinDlg = $('join');
+  if (joinDlg) {
+    var jv = null;               // { game, code, stop, tick, since, state, done }
+    var LIST_MS = 10000;         // how long the room list may take once the game is awake
+    var byLetter = {};
+    GAMES.forEach(function (g) { if (g.code) byLetter[g.code.toUpperCase()] = g; });
+    var gameName = function (g) { return g.box || g.name; };
+    var phonePage = function (g) { return g.url + (g.phone || '/'); };
+    var roomPage = function (g, code) { return phonePage(g) + '?code=' + encodeURIComponent(code); };
+    var joinErr = function (t) { $('join-err').textContent = t || ''; };
+
+    var list = $('join-games');
+    GAMES.forEach(function (g) {
+      var b = make('button', 'joingame'); b.type = 'button';
+      paint(b, g.look);
+      if (g.look && g.look.art) { var im = make('img'); im.src = g.look.art; im.alt = ''; im.width = 30; im.height = 30; b.appendChild(im); }
+      b.appendChild(make('span', null, gameName(g)));
+      b.addEventListener('click', function () { lookUp(g, null); });
+      list.appendChild(b);
+    });
+
+    var joinView = function (v) { $('join-start').hidden = v !== 'start'; $('join-wait').hidden = v !== 'wait'; };
+    var joinStop = function () {
+      if (!jv) return;
+      jv.done = true;
+      if (jv.stop) jv.stop();
+      clearInterval(jv.tick);
+      jv = null;
+    };
+    var joinReset = function () {
+      joinStop(); joinErr(''); joinView('start');
+      $('join-rooms').innerHTML = '';
+    };
+    var openJoin = function (code) {
+      if (dlg.open) dlg.close();
+      joinReset();
+      $('join-code').value = code || '';
+      if (!joinDlg.open) joinDlg.showModal();
+      if (code) tryCode(); else $('join-code').focus();
+    };
+
+    var joinSay = function (head, note, bar, anyway) {
+      $('join-head').textContent = head;
+      $('join-note').textContent = note || '';
+      $('join-barbox').hidden = bar == null;
+      if (bar != null) $('join-bar').style.width = bar + '%';
+      var a = $('join-anyway');
+      a.hidden = !anyway;
+      if (anyway) { a.href = anyway.url; a.textContent = anyway.label; }
+    };
+
+    var drawJoinWait = function () {
+      if (!jv || jv.done || jv.state === 'ready') return;
+      var g = jv.game, waited = Date.now() - jv.since, stuck = jv.state === 'stuck';
+      var head = jv.code ? 'Finding room ' + jv.code : 'Looking for ' + gameName(g) + ' games';
+      if (stuck) return joinSay(gameName(g) + ' is taking longer than usual', 'Open it anyway and give the page a moment, or go back and try again.', 96,
+        { url: jv.code ? roomPage(g, jv.code) : phonePage(g), label: 'Open ' + gameName(g) + ' anyway' });
+      joinSay(head, jv.state === 'waking' ? gameName(g) + ' was asleep. Waking it up, usually in under a minute.' : 'Checking ' + gameName(g) + '.',
+        Math.min(94, 4 + 90 * waited / EXPECT_MS),
+        waited > ANYWAY_MS ? { url: jv.code ? roomPage(g, jv.code) : phonePage(g), label: 'Open it anyway' } : null);
+    };
+
+    // Ask the awake game which rooms it has. Calls back with the list, or null if it couldn't say.
+    var askRooms = function (g, cb) {
+      var settled = false, finish = function (v) { if (!settled) { settled = true; cb(v); } };
+      setTimeout(function () { finish(null); }, LIST_MS);
+      fetch(g.url + '/rooms', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { finish(d && Array.isArray(d.rooms) ? d.rooms : null); })
+        .catch(function () { finish(null); });
+    };
+
+    var roomLine = function (r) {
+      var who = r.players === 1 ? '1 player' : r.players + ' players';
+      return who + (r.started ? ' · playing' : ' · in the lobby');
+    };
+
+    var answered = function (rooms) {
+      if (!jv || jv.done) return;
+      var g = jv.game, code = jv.code, box = $('join-rooms');
+      box.innerHTML = '';
+      // The game is an older build that can't list its rooms: let the game itself take it from here.
+      if (!rooms) return go(code ? roomPage(g, code) : phonePage(g));
+      if (code) {
+        if (rooms.some(function (r) { return r.code === code; })) return go(roomPage(g, code));
+        return joinSay('No room ' + code + ' in ' + gameName(g),
+          'Check the code with whoever started it. It is the four letters on their screen.', null,
+          { url: phonePage(g), label: 'Open ' + gameName(g) + ' anyway' });
+      }
+      if (rooms.length === 1) return go(roomPage(g, rooms[0].code));
+      if (!rooms.length) return joinSay('Nobody is playing ' + gameName(g) + ' yet',
+        'Once your host starts it, try again, or open it and start a room yourself.', null,
+        { url: phonePage(g), label: 'Open ' + gameName(g) });
+      joinSay(gameName(g) + ': pick your room', 'Your host’s screen shows the code.', null, null);
+      rooms.forEach(function (r) {
+        var b = make('button', 'joinroom'); b.type = 'button';
+        paint(b, g.look);
+        b.appendChild(make('b', null, r.code));
+        b.appendChild(make('span', null, roomLine(r)));
+        b.addEventListener('click', function () { go(roomPage(g, r.code)); });
+        box.appendChild(b);
+      });
+    };
+
+    var lookUp = function (g, code) {
+      joinStop(); joinErr('');
+      $('join-rooms').innerHTML = '';
+      jv = { game: g, code: code, since: Date.now(), state: 'checking', done: false, stop: null, tick: null };
+      var mine = jv;
+      joinView('wait');
+      drawJoinWait();
+      mine.tick = setInterval(drawJoinWait, 500);
+      mine.stop = knock(g, function (state) {
+        if (mine.done) return;
+        mine.state = state;
+        if (state === 'ready') {
+          clearInterval(mine.tick);
+          joinSay(code ? 'Finding room ' + code : 'Looking for ' + gameName(g) + ' games', '', 97, null);
+          askRooms(g, answered);
+        } else drawJoinWait();
+      });
+      $('join-back').focus();
+    };
+
+    var tryCode = function () {
+      var code = ($('join-code').value || '').toUpperCase().replace(/[^A-Z]/g, '');
+      $('join-code').value = code;
+      if (code.length !== 4) return joinErr(code ? 'Room codes are four letters.' : 'Type the four-letter code first.');
+      var g = byLetter[code.charAt(0)];
+      if (!g) return joinErr('That code doesn’t match any game. Check it with whoever started it.');
+      lookUp(g, code);
+    };
+
+    $('join-form').addEventListener('submit', function (e) { e.preventDefault(); tryCode(); });
+    $('join-code').addEventListener('input', function () {
+      var el = $('join-code'), v = el.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+      if (v !== el.value) el.value = v;
+      joinErr('');
+    });
+    $('join-back').addEventListener('click', function () { joinReset(); $('join-code').focus(); });
+    $('join-open').addEventListener('click', function () { openJoin(''); });
+    joinDlg.addEventListener('close', function () {
+      joinStop();
+      if (/^#join/i.test(location.hash)) try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    });
+    joinDlg.addEventListener('click', function (e) { if (e.target === joinDlg) joinDlg.close(); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted && joinDlg.open) joinReset(); });
+
+    // …/#join opens this straight away, and …/#join-ABCD (or …/?code=ABCD) goes looking for that room.
+    var joinFromLink = function () {
+      var m = /^#join(?:[-\/=]?([a-z]{4}))?$/i.exec(location.hash || '');
+      var q = (new URLSearchParams(location.search).get('code') || '').replace(/[^a-z]/gi, '');
+      if (m) openJoin(m[1] ? m[1].toUpperCase() : '');
+      else if (q.length === 4 && !joinDlg.open) openJoin(q.toUpperCase());
+    };
+    window.addEventListener('hashchange', joinFromLink);
+    if (document.readyState === 'complete') joinFromLink(); else window.addEventListener('load', joinFromLink);
+  }
 
   /* ---------------------------------------------------- the hidden game */
 

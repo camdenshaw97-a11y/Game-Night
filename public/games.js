@@ -11,6 +11,9 @@
    players  who can play
    screen   'needs' = a big screen is part of the game · 'optional' = phones alone work
    host     who runs it
+   code     the letter every room code of this game starts with (the game's server makes its codes
+            that way). The "Join a game" button reads a code's first letter to know which game to
+            wake. Each game needs its own letter.
    look     lid = box colour · ink = lettering · trim = the thin frame and accents
             font = one of the fonts in fonts/ (Anton, Cinzel, Lilita One, Germania One, Fraunces, Righteous, Shrikhand) or leave out
             art = picture on the lid, a file in art/ (leave out and the box shows the first letter) */
@@ -19,6 +22,7 @@ window.GAMES = [
   {
     id: 'feud', name: 'Friend Feud',
     url: 'https://feudnight.onrender.com', tv: '/tv', phone: '/',
+    code: 'F',
     pitch: 'Two teams guess the most popular survey answers, with face-off buzzers, three strikes and a Fast Money finish.',
     players: 'Two teams, any size', screen: 'needs', host: 'One person hosts from their phone',
     look: { lid: '#1740b8', ink: '#ffffff', trim: '#f7c948', font: 'Anton', art: 'art/feud.svg' }
@@ -26,6 +30,7 @@ window.GAMES = [
   {
     id: 'jeopardy', name: 'Friend Jeopardy',
     url: 'https://friend-jeopardy.onrender.com', tv: '/tv', phone: '/',
+    code: 'J',
     pitch: 'Pick a clue, buzz in, answer out loud. Two rounds, Daily Doubles and a Final wager, by the show’s rules.',
     players: '2 to 8, plus a host', screen: 'needs', host: 'One person reads the clues and judges',
     look: { lid: '#0a1f9c', ink: '#f5c542', trim: '#f5c542', font: 'Anton', art: 'art/jeopardy.svg' }
@@ -33,6 +38,7 @@ window.GAMES = [
   {
     id: 'wheel', name: 'Friend Wheel',
     url: 'https://wheel-of-fortune-ov4a.onrender.com', tv: '/tv', phone: '/',
+    code: 'W',
     pitch: 'Swipe your phone to spin, call letters, buy vowels and solve the puzzle before anyone else does.',
     players: '2 to 8', screen: 'needs', host: 'Optional. The game checks answers itself',
     look: { lid: '#ffcc33', ink: '#20124d', trim: '#20124d', font: 'Anton', art: 'art/wheel.svg' }
@@ -40,6 +46,7 @@ window.GAMES = [
   {
     id: 'monopoly', name: 'Friend Monopoly',
     url: 'https://friend-monopoly.onrender.com', tv: '/tv', phone: '/',
+    code: 'M',
     pitch: 'The official rules with the board on the TV: buy, build, trade and auction from your phone. Save it and pick up another night.',
     players: '2 to 8, bots can fill seats', screen: 'needs', host: 'None. The game runs itself',
     look: { lid: '#d5202a', ink: '#fff6df', trim: '#fff6df', font: 'Anton', art: 'art/monopoly.svg' }
@@ -47,6 +54,7 @@ window.GAMES = [
   {
     id: 'clue', name: 'Friend Clue',
     url: 'https://clue-4fcu.onrender.com', tv: '/tv', phone: '/',
+    code: 'C',
     pitch: 'Who did it, with what, and where? Move room to room, make suggestions and keep a detective notebook on your phone.',
     players: '2 to 6, bots can fill seats', screen: 'needs', host: 'None. The game runs itself',
     look: { lid: '#1b3127', ink: '#f4ead5', trim: '#c9a050', font: 'Anton', art: 'art/clue.svg' }
@@ -54,6 +62,7 @@ window.GAMES = [
   {
     id: 'legendary', name: 'Legendary Friends: Quest for Trivia', box: 'Legendary Friends',
     url: 'https://legendary-friends-trivia-night.onrender.com', tv: '/tv', phone: '/',
+    code: 'L',
     pitch: 'Team up as heroes and fight monsters by answering trivia together, world by world, all the way to the final boss.',
     players: '2 to 8, on one team', screen: 'needs', host: 'None. The game runs itself',
     look: { lid: '#3b3e47', ink: '#f0d48a', trim: '#d9b45a', font: 'Cinzel', art: 'art/legendary.svg' }
@@ -61,6 +70,7 @@ window.GAMES = [
   {
     id: 'bingo', name: 'Friend Bingo',
     url: 'https://bingo-9asx.onrender.com', tv: '/tv', phone: '/',
+    code: 'B',
     pitch: 'The TV calls the balls, you daub your cards and shout BINGO. Rounds of patterns from one line to a blackout.',
     players: '1 to 12, bots can fill seats', screen: 'needs', host: 'None. The TV is the caller',
     look: { lid: '#14153d', ink: '#ffffff', trim: '#ff3d8b', font: 'Lilita One', art: 'art/bingo.svg' }
@@ -68,6 +78,7 @@ window.GAMES = [
   {
     id: 'settlers', name: 'Settlers of Friends',
     url: 'https://settlers-of-friends.onrender.com', tv: '/tv', phone: '/',
+    code: 'S',
     pitch: 'Settle an island: collect resources, build roads and cities, and trade with the table. First to the points target wins.',
     players: '2 to 6, bots can fill seats', screen: 'optional', host: 'None. The game runs itself',
     look: { lid: '#1d5fa8', ink: '#fff3d1', trim: '#f2c14e', font: 'Germania One', art: 'art/settlers.svg' }
@@ -75,6 +86,7 @@ window.GAMES = [
   {
     id: 'names', name: 'Household Names',
     url: 'https://household-names.onrender.com', tv: '/tv', phone: '/',
+    code: 'H',
     pitch: 'Get your team to say the name on your phone before the clock runs out. Same cards every round: say anything, then one word, then charades.',
     players: '4 to 20, in 2 to 4 teams', screen: 'needs', host: 'None. The first player in runs the settings',
     look: { lid: '#221d33', ink: '#fff6e5', trim: '#f2b01e', font: 'Fraunces', art: 'art/names.svg' }
@@ -82,6 +94,7 @@ window.GAMES = [
   {
     id: 'frequency', name: 'Friend Frequency',
     url: 'https://friend-frequency.onrender.com', tv: '/tv', phone: '/',
+    code: 'R',
     pitch: 'One clue, one dial. The Psychic knows where a hidden target sits between two opposites, and everyone else turns the needle to where the clue points.',
     players: '2 to 20, teams or all together', screen: 'optional', host: 'None. The first player in runs the settings',
     look: { lid: '#f04e23', ink: '#17110f', trim: '#f6f4ee', font: 'Righteous', art: 'art/frequency.svg' }
@@ -89,6 +102,7 @@ window.GAMES = [
   {
     id: 'faux', name: 'Friend or Faux',
     url: 'https://friend-or-faux.onrender.com', tv: '/tv', phone: '/',
+    code: 'X',
     pitch: 'Sixteen words, one secret. Everyone knows which word it is except the Chameleon, who has to bluff a one-word clue and survive the vote.',
     players: '1 to 8, bots fill the table for two', screen: 'optional', host: 'None. The first player in runs the settings',
     look: { lid: '#12493a', ink: '#c6f432', trim: '#fff4d6', font: 'Shrikhand', art: 'art/faux.svg' }
