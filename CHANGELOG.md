@@ -3,7 +3,7 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
-## 1.7.0 · December 11, 2026 · commit (pending)
+## 1.7.0 · December 11, 2026 · commit `0e94532`
 
 **Game Night as an app on your phone**
 - Game Night can now go on a phone's home screen and open like a real app: full screen, its own
