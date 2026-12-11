@@ -3,7 +3,7 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
-## 1.6.0 · December 11, 2026
+## 1.6.0 · December 11, 2026 · commit `2d988bb`
 
 **Join a game**
 - A gold **Join a game** button at the top of the page, for friends who weren't there when the
