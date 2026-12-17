@@ -3,7 +3,7 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
-## 1.9.0 · December 16, 2026
+## 1.9.0 · December 16, 2026 · commit `04ffbfc`
 
 **Game thirteen on the shelf: Friends in a Row**
 - A new box for **Friends in a Row** (https://friends-in-a-row.onrender.com), a card-and-chip game
