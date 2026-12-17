@@ -3,6 +3,16 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.14.0 · December 17, 2026
+
+**Game eighteen on the shelf: Friendly Fire**
+- A new box for **Friendly Fire** (https://friendly-fire-1ojf.onrender.com), a sea battle for
+  friends: everyone hides their fleet of party boats on their own phone, then the fleets take turns
+  firing at each other's seas until one is left afloat. Two to four fleets, any mix of players and
+  bots (Rookie to Expert). Works with a TV or on phones alone.
+- Its room codes start with **K**, so Join a game wakes it from a code alone.
+- The box uses the game's own look: a rubber duck on a night harbour, Bowlby One lettering.
+
 ## 1.13.0 · December 16, 2026 · commit `563fa55`
 
 **Game seventeen on the shelf: Friendship**

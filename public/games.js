@@ -15,7 +15,7 @@
             that way). The "Join a game" button reads a code's first letter to know which game to
             wake. Each game needs its own letter.
    look     lid = box colour · ink = lettering · trim = the thin frame and accents
-            font = one of the fonts in fonts/ (Anton, Cinzel, Lilita One, Germania One, Fraunces, Righteous, Shrikhand, Bagel Fat One, Bungee, DM Serif Display, Abril Fatface) or leave out
+            font = one of the fonts in fonts/ (Anton, Cinzel, Lilita One, Germania One, Fraunces, Righteous, Shrikhand, Bagel Fat One, Bungee, DM Serif Display, Abril Fatface, Bowlby One) or leave out
             art = picture on the lid, a file in art/ (leave out and the box shows the first letter) */
 
 window.GAMES = [
@@ -154,6 +154,14 @@ window.GAMES = [
     pitch: 'Fly a rickety spaceship together. Every phone is a different control panel and every order belongs on someone else’s, so shout! Dodge asteroids, scrub off space goo, and clear every sector, or go Endless and see how long you last.',
     players: '2 to 8, phones or a TV', screen: 'optional', host: 'None. The first player in runs the settings',
     look: { lid: '#0B0A23', ink: '#FFD23F', trim: '#FF5A5F', font: 'Bungee', art: 'art/friendship.svg' }
+  },
+  {
+    id: 'friendlyfire', name: 'Friendly Fire',
+    url: 'https://friendly-fire-1ojf.onrender.com', tv: '/tv', phone: '/',
+    code: 'K',
+    pitch: 'Hide your fleet of party boats on your phone, then take turns firing at your friends’ seas until one fleet is left afloat. Two to four fleets, team up or go solo, and fill any empty fleet with a bot from Rookie to Expert.',
+    players: '2 to 16, bots can fill fleets', screen: 'optional', host: 'None. The first player in runs the settings',
+    look: { lid: '#0A1B2E', ink: '#FFD23F', trim: '#FF5A4E', font: 'Bowlby One', art: 'art/friendlyfire.svg' }
   }
 ];
 
