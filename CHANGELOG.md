@@ -3,7 +3,7 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
-## 1.8.0 · December 16, 2026 · commit (next entry)
+## 1.8.0 · December 16, 2026 · commit `6680e7d`
 
 **Game twelve on the shelf: Spill or Sip**
 - A new box for **Spill or Sip** (https://spill-or-sip.onrender.com), an 18+ party game: ask a
