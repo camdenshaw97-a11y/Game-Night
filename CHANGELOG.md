@@ -3,7 +3,7 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
-## 1.14.0 · December 17, 2026
+## 1.14.0 · December 17, 2026 · commit `4cbef59`
 
 **Game eighteen on the shelf: Friendly Fire**
 - A new box for **Friendly Fire** (https://friendly-fire-1ojf.onrender.com), a sea battle for
