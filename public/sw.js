@@ -9,7 +9,7 @@
 
 var V = new URL(self.location).searchParams.get('v') || 'dev';
 var CACHE = 'game-night-' + V;
-var CORE = ['./', 'style.css?v=' + V, 'games.js?v=' + V, 'hub.js?v=' + V, 'manifest.webmanifest',
+var CORE = ['./', 'style.css?v=' + V, 'games.js?v=' + V, 'hub.js?v=' + V, 'profiles-config.js?v=' + V, 'profiles.js?v=' + V, 'manifest.webmanifest',
   'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'share-qr.svg', 'fonts/bricolage.woff2', 'fonts/anton.woff2'];
 var WAIT_MS = 4000;
 

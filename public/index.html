@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="Game Night">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=1.14.0">
+<link rel="stylesheet" href="style.css?v=1.15.0">
 </head>
 <body>
 
@@ -28,6 +28,7 @@
   </div>
   <div class="sharerow">
     <button class="btn sharebtn" id="share-open" type="button" aria-haspopup="dialog">Get the app</button>
+    <button class="btn sharebtn playersbtn" id="players-open" type="button" aria-haspopup="dialog" hidden>Player profiles</button>
   </div>
 </header>
 
@@ -159,6 +160,22 @@
   </div>
 </dialog>
 
+<dialog id="players" aria-labelledby="players-h">
+  <div class="inside">
+    <div class="pltop">
+      <h2 class="pinhead" id="players-h">Players</h2>
+      <form method="dialog"><button class="btn plx" aria-label="Close">Close</button></form>
+    </div>
+    <div class="pltabs" id="pl-tabs" role="tablist" aria-label="Player profiles">
+      <button type="button" role="tab" data-tab="me" aria-selected="true">Me</button>
+      <button type="button" role="tab" data-tab="everyone" aria-selected="false">Everyone</button>
+      <button type="button" role="tab" data-tab="leaders" aria-selected="false">Leaders</button>
+      <button type="button" role="tab" data-tab="compare" aria-selected="false">Compare</button>
+    </div>
+    <div class="plbody" id="pl-body" aria-live="polite"></div>
+  </div>
+</dialog>
+
 <dialog id="pin" aria-labelledby="pin-h">
   <div class="inside">
     <div class="pinlock" aria-hidden="true">🔒</div>
@@ -175,7 +192,9 @@
   </div>
 </dialog>
 
-<script src="games.js?v=1.14.0"></script>
-<script src="hub.js?v=1.14.0"></script>
+<script src="games.js?v=1.15.0"></script>
+<script src="hub.js?v=1.15.0"></script>
+<script src="profiles-config.js?v=1.15.0"></script>
+<script src="profiles.js?v=1.15.0"></script>
 </body>
 </html>

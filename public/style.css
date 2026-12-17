@@ -254,3 +254,129 @@ dialog[open] { animation: lift .18s ease-out; }
   dialog[open] { animation: none; }
   .status .dot { animation: none !important; }
 }
+
+/* ------------------------------------------------------ player profiles */
+.playersbtn { margin-left: .6rem; }
+.playersbtn::before { display: none; }
+.playersbtn .plface { font-size: 1.25rem; margin-right: .1rem; }
+.sharerow { display: flex; flex-wrap: wrap; gap: .6rem; }
+.sharerow .playersbtn { margin-left: 0; }
+#players { width: min(40rem, calc(100vw - 1.5rem)); }
+#players .inside { padding-top: 1.1rem; }
+.pltop { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.pltop form { margin: 0; }
+.pltop .pinhead { margin: 0; }
+.plx { width: auto; min-height: 2.75rem; padding: .3rem 1.1rem; }
+.pltabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: .3rem; margin: 1rem 0 1.25rem; padding: .3rem; background: var(--ground); border-radius: 14px; }
+.pltabs button, .plseg button {
+  min-height: 2.75rem; padding: .3rem .4rem; border: 0; border-radius: 10px; cursor: pointer;
+  font: 800 .92rem/1.1 var(--ui); color: var(--soft); background: transparent;
+}
+.pltabs button:hover, .plseg button:hover { color: #fff; background: rgba(255,255,255,.06); }
+.pltabs button[aria-selected="true"], .plseg button[aria-selected="true"] { color: var(--gold-ink); background: var(--gold); }
+.plseg { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem; margin: 0 0 1.1rem; padding: .3rem; border: 1.5px solid var(--line); border-radius: 14px; }
+.plseg button { font-size: .85rem; }
+
+.plnote { margin: 0 0 1rem; color: var(--soft); }
+.plsmall { margin: .25rem 0 .9rem; font-size: .88rem; color: var(--muted); }
+.plsub { color: var(--muted); font-weight: 600; font-size: .85em; }
+.plwait { margin: 1rem 0; color: var(--soft); font-weight: 700; }
+.plerr { min-height: 1.3rem; margin: .4rem 0 .6rem; font-weight: 700; color: #ff8a80; }
+.plerr:empty { min-height: 0; margin: 0; }
+.plh { margin: 0 0 .9rem; font: 400 1.7rem/1.1 var(--display); letter-spacing: .03em; text-transform: uppercase; }
+.plh4 { margin: 1.5rem 0 .7rem; font-size: .8rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
+
+.plform { display: grid; gap: .7rem; }
+.plform .btn.main { margin-top: .3rem; }
+.plfield { display: grid; gap: .4rem; font-size: .8rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
+.plfield input, .plfield select, .plvs select {
+  width: 100%; min-height: 3.25rem; padding: 0 1rem; border-radius: 14px; border: 2px solid var(--line);
+  background: var(--ground); color: var(--text); font: 700 1.1rem/1.2 var(--ui); letter-spacing: 0; text-transform: none;
+}
+.plfield input:focus, .plfield select:focus, .plvs select:focus { border-color: var(--gold); outline: none; }
+.plfield input::placeholder { color: #5a68b8; font-weight: 500; }
+.plpin { letter-spacing: .5em !important; font-size: 1.5rem !important; max-width: 11rem; }
+.plemoji { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr)); gap: .3rem; }
+.plemoji button { min-height: 2.75rem; font-size: 1.45rem; line-height: 1; border: 0; border-radius: 10px; background: var(--panel-hi); cursor: pointer; }
+.plemoji button[aria-checked="true"] { background: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+.plor { text-align: center; color: var(--muted); font-weight: 700; font-size: .85rem; }
+.plgoogle span { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; margin-right: .6rem; border-radius: 50%; background: #fff; color: #4285f4; font-weight: 900; }
+.btn.danger { color: #ff8a80; border-color: #7a2b3a; }
+.btn.danger:hover { background: rgba(255,90,90,.12); color: #ffb3ab; }
+.btn.busy { opacity: .6; pointer-events: none; }
+.placts { display: grid; gap: .6rem; margin-top: 1.6rem; }
+.placts.row { margin: 1rem 0 0; }
+.pllink { margin: 0 0 1rem; padding: .3rem 0; border: 0; background: none; color: var(--gold); font: 800 .95rem/1.2 var(--ui); cursor: pointer; }
+.plback { margin: 0 0 1.25rem; padding: 1rem; border-radius: 16px; background: var(--panel-hi); box-shadow: inset 0 0 0 2px var(--gold); }
+.plback p { margin: 0 0 .8rem; font-weight: 600; }
+.plback .btn.main { margin-bottom: 6px; font-size: 1.35rem; }
+.plsent { text-align: center; padding: 1rem 0; }
+.plsent h3 { margin: .3rem 0 .5rem; font: 400 1.8rem/1.1 var(--display); text-transform: uppercase; letter-spacing: .03em; }
+.plsent p { margin: 0; color: var(--soft); }
+.plbig { font-size: 3rem; }
+
+.plface { display: inline-grid; place-items: center; flex: none; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--panel-hi); font-size: 1.4rem; line-height: 1; }
+.plface.big { width: 4.4rem; height: 4.4rem; font-size: 2.5rem; box-shadow: 0 0 0 3px var(--gold); }
+.playersbtn .plface { width: auto; height: auto; background: none; }
+.plyou { display: inline-block; vertical-align: middle; margin-left: .35rem; padding: .1rem .5rem; border-radius: 99px; background: var(--gold); color: var(--gold-ink); font: 800 .68rem/1.4 var(--ui); letter-spacing: .08em; text-transform: uppercase; }
+.plhead { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.1rem; }
+.plhead h3 { margin: 0; font: 800 1.6rem/1.1 var(--ui); overflow-wrap: anywhere; }
+.plhead p { margin: .2rem 0 0; color: var(--muted); font-size: .9rem; }
+.pltotals { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; }
+.pltotals div { display: grid; padding: .7rem .4rem; text-align: center; border-radius: 14px; background: var(--ground); }
+.pltotals b { font: 400 1.9rem/1 var(--display); color: var(--gold); }
+.pltotals span { margin-top: .3rem; font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+@media (max-width: 420px) { .pltotals { grid-template-columns: repeat(2, 1fr); } }
+
+.plgames { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .7rem; }
+.plgame { --lid: #333; --ink2: #fff; --trim: #fff; border-radius: 16px; overflow: hidden; background: var(--ground); box-shadow: inset 0 0 0 1.5px var(--line); }
+.plgame h4 { display: flex; align-items: center; gap: .55rem; margin: 0; padding: .6rem .8rem; background: var(--lid); color: var(--ink2); border-bottom: 3px solid var(--trim); font-family: var(--face, var(--ui)), var(--ui); font-weight: 800; font-size: 1.1rem; line-height: 1.1; }
+.plgame h4 img { width: 1.75rem; height: 1.75rem; flex: none; }
+.plgame h4 span { flex: 1; min-width: 0; }
+.plgame h4 em { font: 800 .62rem/1.2 var(--ui); font-style: normal; letter-spacing: .08em; text-transform: uppercase; padding: .2rem .45rem; border-radius: 99px; border: 1.5px solid currentColor; white-space: nowrap; }
+.plgame dl { margin: 0; padding: .4rem .85rem .2rem; }
+.plgame dl div { display: flex; justify-content: space-between; gap: .8rem; padding: .32rem 0; border-bottom: 1px solid var(--line-soft); font-size: .94rem; }
+.plgame dl div:last-child { border-bottom: 0; }
+.plgame dt { color: var(--soft); }
+.plgame dd { margin: 0; font-weight: 800; text-align: right; }
+.plwhen { margin: 0; padding: 0 .85rem .65rem; font-size: .78rem; color: var(--muted); }
+
+.plrecent { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.plrecent li { display: grid; grid-template-columns: 4rem 1fr auto; gap: .2rem .6rem; align-items: baseline; padding: .55rem .7rem; border-radius: 12px; background: var(--ground); font-size: .93rem; }
+.plrecent b { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.plrecent b.win { color: var(--go); }
+.plrecent b.loss { color: #ff8a80; }
+.plrecent time { color: var(--muted); font-size: .8rem; white-space: nowrap; }
+.plwith { grid-column: 2 / -1; color: var(--muted); font-size: .85rem; }
+.plname { padding: 0; border: 0; background: none; color: var(--soft); font: 700 .85rem/1.3 var(--ui); cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.plname:hover { color: var(--gold); }
+
+.plpeople, .plboard { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.plpeople button, .plboard button {
+  display: flex; align-items: center; gap: .8rem; width: 100%; min-height: 3.6rem; padding: .5rem .8rem; text-align: left; cursor: pointer;
+  border: 0; border-radius: 14px; background: var(--panel-hi); color: var(--text); font: inherit;
+}
+.plpeople button:hover, .plboard button:hover { background: var(--line); }
+.plwho { display: grid; min-width: 0; }
+.plwho b { font-size: 1.05rem; overflow-wrap: anywhere; }
+.plwho > span { font-size: .85rem; color: var(--soft); }
+.plboard li { display: grid; grid-template-columns: 2.2rem 1fr; align-items: center; gap: .3rem; }
+.plboard li.mine button { box-shadow: inset 0 0 0 2px var(--gold); }
+.plrank { font: 400 1.6rem/1 var(--display); color: var(--gold); text-align: center; }
+.plboard li:nth-child(1) .plrank::after { content: ' 🏆'; font-size: .8rem; }
+.plpick { margin-bottom: 1rem; }
+#pl-board .plsmall { margin-top: .9rem; }
+
+.plvs { display: grid; grid-template-columns: 1fr auto 1fr; gap: .6rem; align-items: center; margin-bottom: 1rem; }
+.plvs > span { font: 400 1.4rem/1 var(--display); color: var(--gold); text-transform: uppercase; }
+.plvs select { font-size: 1rem; padding: 0 .6rem; }
+.plcmp { width: 100%; border-collapse: collapse; font-size: .93rem; }
+.plcmp thead th { padding: .4rem .3rem .6rem; font-size: .95rem; text-align: center; overflow-wrap: anywhere; }
+.plcmp th, .plcmp td { padding: .42rem .3rem; border-bottom: 1px solid var(--line-soft); }
+.plcmp tbody th { text-align: left; font-weight: 600; color: var(--soft); width: 42%; }
+.plcmp td { text-align: center; font-weight: 800; width: 29%; }
+.plcmp td.lead { color: var(--gold-ink); background: var(--gold); border-radius: 8px; }
+.plcmp td.lead .plsub { color: #4a3a00; }
+.plcmp tr.sec th { padding-top: 1.1rem; font-size: .78rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); border-bottom: 1.5px solid var(--line); }
+.plcmp tr.sec em { font-style: normal; color: var(--muted); letter-spacing: .04em; }
+.plcmp tr.tog td { text-align: left; font-weight: 600; color: var(--soft); }

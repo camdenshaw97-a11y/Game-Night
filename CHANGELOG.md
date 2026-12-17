@@ -3,6 +3,23 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.15.0 · December 17, 2026
+
+**Player profiles (optional)**
+- A new **Player profiles** button under the title. Anyone can make a profile with a name, an
+  emoji and a 4-digit PIN, or sign in with an email link (and Google, once it is set up). Playing
+  as a guest stays the default everywhere.
+- Each profile has a page with games played, wins, win rate, best streak, last played and a few
+  numbers for every game (biggest Jeopardy win, fastest bingo, ships sunk...). Games against bots
+  count and are shown apart. Spill or Sip, Friend at First Sight and Friends in the Deep End are
+  "just for fun" stats with no wins. Spicy Bingo is not part of it.
+- **Everyone** lists every profile, **Leaders** ranks players overall or per game, and **Compare**
+  puts two players side by side, game by game, with their head-to-head record.
+- Signed in on the hub, opening a game hands the profile to it, and the game's join screen offers
+  "Guest | <you>". Games add the results when a game ends.
+- The data lives in Supabase (profiles/setup.sql); profiles-config.js holds its address and public
+  key. With no address set, the button stays hidden and nothing changes.
+
 ## 1.14.0 · December 17, 2026 · commit `4cbef59`
 
 **Game eighteen on the shelf: Friendly Fire**

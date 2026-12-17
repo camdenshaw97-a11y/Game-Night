@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.14.0';
+  var VERSION = '1.15.0';
   var GAMES = window.GAMES || [];
 
   var TRY_MS = 25000;        // how long one knock on the door may take before knocking again
@@ -201,13 +201,15 @@
       : 'It was asleep. It opens by itself as soon as it is up, usually in under a minute.';
     $('wait-bar').style.width = (stuck ? 96 : Math.min(94, 4 + 90 * waited / EXPECT_MS)) + '%';
     var anyway = $('wait-anyway');
-    anyway.href = open.target;
+    anyway.href = withProfile(open.target);
     anyway.hidden = !(stuck || waited > ANYWAY_MS);
   }
 
+  // A signed-in profile rides along to the game in the address (#gnp=...), see profiles.js.
+  function withProfile(url) { return window.GNPHub ? window.GNPHub.link(url) : url; }
   function go(url) {
     $('wait-bar').style.width = '100%';
-    window.location.assign(url);
+    window.location.assign(withProfile(url));
   }
 
   $('wait-cancel').addEventListener('click', function () {
@@ -300,7 +302,7 @@
       if (bar != null) $('join-bar').style.width = bar + '%';
       var a = $('join-anyway');
       a.hidden = !anyway;
-      if (anyway) { a.href = anyway.url; a.textContent = anyway.label; }
+      if (anyway) { a.href = withProfile(anyway.url); a.textContent = anyway.label; }
     };
 
     var drawJoinWait = function () {

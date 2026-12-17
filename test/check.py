@@ -111,11 +111,12 @@ def main():
         html = (PUB / 'index.html').read_text()
         missing = [g for g in page.evaluate('GAMES.map(g => g.url)') if g not in html]
         check('every game is also in the no-JavaScript list', missing == [], missing)
-        check('version matches in hub.js, package.json and index.html', page.inner_text('#ver') == __import__('json').loads((ROOT / 'package.json').read_text())['version'] and html.count('?v=' + page.inner_text('#ver')) == 3)
+        check('version matches in hub.js, package.json and index.html', page.inner_text('#ver') == __import__('json').loads((ROOT / 'package.json').read_text())['version'] and html.count('?v=' + page.inner_text('#ver')) == 5)
         check('every box picture loaded', page.evaluate("[...document.querySelectorAll('.box img')].every(i => i.complete && i.naturalWidth > 0)"))
         check('fonts loaded', page.evaluate("['800 20px Bricolage','20px Anton','800 20px Cinzel','20px \"Lilita One\"','20px \"Germania One\"','800 20px Fraunces','20px Righteous','20px Shrikhand','20px \"Bagel Fat One\"','20px Bungee','20px \"DM Serif Display\"','20px \"Abril Fatface\"','20px \"Bowlby One\"'].every(f => document.fonts.check(f))"))
         check('no box name is clipped', page.evaluate("[...document.querySelectorAll('.box')].every(b => b.scrollHeight <= b.clientHeight + 1 && b.scrollWidth <= b.clientWidth + 1) && [...document.querySelectorAll('.box .name')].every(n => n.scrollWidth <= n.clientWidth + 1)"))
         check('nothing woken just by visiting', sum(games.knocks.values()) == 0, games.knocks)
+        check('profiles off: no Player profiles button', page.is_hidden('#players-open'))
         check('page does not scroll sideways', page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
         page.screenshot(path=str(SHOTS / 'desktop.png'), full_page=True)
 
@@ -392,6 +393,51 @@ def main():
         check('Android: Install asks the browser, then says where it went', page.is_hidden('#install-now'))
         page.wait_for_timeout(250); page.screenshot(path=str(SHOTS / 'phone-share-android.png'), full_page=True)
         page.context.close()
+
+        # ---- player profiles, with a stand-in for the database
+        J = __import__('json')
+        PROFILE = {'id': '11111111-2222-3333-4444-555555555555', 'name': 'Cam', 'emoji': '🦊', 'since': '2026-12-01T00:00:00Z', 'has_pin': True, 'has_login': False}
+        GAMESTATS = {'jeopardy': {'kind': 'versus', 'played': 3, 'wins': 2, 'decided': 3, 'bot_played': 0, 'bot_wins': 0, 'best_streak': 2, 'streak': 1,
+                                  'last': '2026-12-17T00:00:00Z', 'nums': {'money': {'total': 20000, 'best': 12400, 'low': 400}, 'fastest': {'total': 1, 'best': 0.6, 'low': 0.31}}},
+                     'spill': {'kind': 'fun', 'played': 1, 'wins': 0, 'decided': 0, 'bot_played': 0, 'bot_wins': 0, 'best_streak': 0, 'streak': 0, 'last': '2026-12-17T00:00:00Z', 'nums': {'sips': {'total': 4, 'best': 4, 'low': 4}}}}
+        calls = []
+        def db(route):
+            req = route.request; fn = req.url.rsplit('/', 1)[1]; body = J.loads(req.post_data or '{}'); calls.append(fn)
+            cors = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*'}
+            if req.method == 'OPTIONS': return route.fulfill(status=204, headers=cors)
+            out = {'error': 'nope'}
+            if fn == 'gn_login': out = {'token': 'ab' * 24, 'profile': PROFILE} if body.get('p_pin') == '1234' else {'error': 'Wrong PIN.'}
+            if fn == 'gn_me': out = {'profile': PROFILE}
+            if fn == 'gn_profile': out = {'profile': PROFILE, 'games': GAMESTATS, 'recent': []}
+            if fn == 'gn_list': out = [dict(PROFILE, played=4, wins=2, last=None)]
+            return route.fulfill(status=200, headers=cors, content_type='application/json', body=J.dumps(out))
+        errors = []
+        games = Games()
+        page = new_page(browser, games, phone=True, errors=errors)
+        page.context.route('**/profiles-config.js*', lambda r: r.fulfill(status=200, content_type='text/javascript',
+            body="window.GN_PROFILES = { url: 'https://gn-test.supabase.co', key: 'pk_test', google: false };"))
+        page.context.route('https://gn-test.supabase.co/**', db)
+        page.goto(base); page.wait_for_load_state('networkidle')
+        check('profiles on: the Player profiles button shows', page.is_visible('#players-open'))
+        page.tap('#players-open'); page.wait_for_selector('#players[open] .plseg')
+        page.tap('.plseg [data-m="pin"]'); page.fill('#pl-name', 'Cam'); page.fill('#pl-pin', '9999'); page.tap('#pl-form button[type=submit]')
+        page.wait_for_function("document.getElementById('pl-err').textContent.length > 0")
+        check('profiles: a wrong PIN says so', page.text_content('#pl-err') == 'Wrong PIN.', page.text_content('#pl-err'))
+        page.fill('#pl-pin', '1234'); page.tap('#pl-form button[type=submit]'); page.wait_for_selector('.plgames')
+        txt = page.inner_text('#pl-body')
+        check('profiles: signed in, the button shows the profile', 'Cam' in page.text_content('#players-open'))
+        check('profiles: stats show per game (best, total, fastest, just for fun)', '$12,400' in txt and '$20,000' in txt and '0.31 s' in txt and 'JUST FOR FUN' in txt.upper(), txt[:300])
+        check('profiles: the dialog fits the phone', page.evaluate("(() => { const r = document.getElementById('players').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })()"))
+        page.wait_for_timeout(250); page.screenshot(path=str(SHOTS / 'phone-profile.png'))
+        page.tap('#pl-tabs [data-tab="everyone"]'); page.wait_for_selector('.plpeople')
+        check('profiles: Everyone lists players', 'Cam' in page.inner_text('.plpeople'))
+        page.keyboard.press('Escape')
+        page.tap('.box >> nth=1'); page.wait_for_selector('#box[open]'); page.wait_for_selector('#status[data-state="ready"]')
+        page.tap('#act-main'); page.wait_for_selector('#landed')
+        check('profiles: opening a game hands it the profile (#gnp=)', '#gnp=' in page.url, page.url)
+        page.context.close()
+        check('profiles: no errors', errors == [], errors)
+        check('profiles: the PIN never went anywhere but the database', all(c.startswith('gn_') for c in calls), calls)
         browser.close()
     srv.shutdown()
     bad = results.count(False)

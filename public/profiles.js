@@ -1,0 +1,579 @@
+/* Game Night: player profiles.
+   Optional. Anyone can make a profile (a name, an emoji and a 4-digit PIN, or an email/Google
+   login), and the games save the results of everyone who plays as their profile. This file is
+   the hub's side: signing in, a profile page with stats for every game, leaderboards, and
+   comparing two players.
+
+   The data lives in Supabase (see profiles/setup.sql in this repo). The page only ever calls the
+   database's gn_* functions with the public key; the functions check PINs and sign-ins
+   themselves.
+
+   Signed in, the hub hands the profile to a game in the address it opens (#gnp=...). The game
+   keeps it on that phone, and its join screen offers "Play as <you>" next to Guest. */
+
+(function () {
+  'use strict';
+
+  var CFG = window.GN_PROFILES || {};
+  var ON = !!(CFG.url && CFG.key);
+  var GAMES = window.GAMES || [];
+  var HUB = location.origin + location.pathname;
+  var KEY = 'gn-me';
+  var EMOJI = ['🦊', '🐻', '🐼', '🐸', '🐙', '🦄', '🐯', '🦁', '🐵', '🐧', '🦉', '🐢', '🦖', '🐝', '🐳', '🦩',
+    '🍕', '🌮', '🍩', '🎸', '🎲', '👾', '🚀', '🌈', '🔥', '⭐', '👑', '💎', '🌵', '🍄', '🎯', '🧠'];
+
+  /* What each game saves, and how the hub shows it. agg: 'total' adds every game up, 'best' keeps
+     the best single game. fmt: 'money' shows $1,200, 'sec' shows 0.8 s. lower: smaller is better. */
+  var STATS = {
+    feud: [{ k: 'points', label: 'Points won for the family', agg: 'total' }, { k: 'tops', label: 'Top answers', agg: 'total' }, { k: 'fastest', label: 'Fastest buzz', agg: 'best', fmt: 'sec', lower: true }],
+    jeopardy: [{ k: 'money', label: 'Total winnings', agg: 'total', fmt: 'money' }, { k: 'money', label: 'Best game', agg: 'best', fmt: 'money' }, { k: 'right', label: 'Right answers', agg: 'total' }, { k: 'dd', label: 'Daily Doubles found', agg: 'total' }, { k: 'fastest', label: 'Fastest buzz', agg: 'best', fmt: 'sec', lower: true }],
+    wheel: [{ k: 'cash', label: 'Total winnings', agg: 'total', fmt: 'money' }, { k: 'cash', label: 'Best game', agg: 'best', fmt: 'money' }, { k: 'solves', label: 'Puzzles solved', agg: 'total' }, { k: 'bankrupts', label: 'Bankrupts', agg: 'total' }],
+    monopoly: [{ k: 'net_worth', label: 'Best net worth', agg: 'best', fmt: 'money' }, { k: 'rent', label: 'Rent collected', agg: 'total', fmt: 'money' }, { k: 'bought', label: 'Properties bought', agg: 'total' }, { k: 'bankrupt', label: 'Bankruptcies', agg: 'total' }],
+    clue: [{ k: 'solved', label: 'Cases solved', agg: 'total' }, { k: 'wrong_accusation', label: 'Wrong accusations', agg: 'total' }, { k: 'suggestions', label: 'Suggestions made', agg: 'total' }],
+    legendary: [{ k: 'fights', label: 'Fights won', agg: 'total' }, { k: 'bosses', label: 'Bosses beaten', agg: 'total' }, { k: 'right', label: 'Right answers', agg: 'total' }, { k: 'damage', label: 'Damage dealt', agg: 'total' }],
+    bingo: [{ k: 'bingos', label: 'Bingos', agg: 'total' }, { k: 'falses', label: 'False alarms', agg: 'total' }, { k: 'fastest', label: 'Fastest bingo', agg: 'best', fmt: 'sec', lower: true }],
+    settlers: [{ k: 'points', label: 'Best score', agg: 'best' }, { k: 'trades', label: 'Trades made', agg: 'total' }, { k: 'stole', label: 'Cards stolen', agg: 'total' }],
+    names: [{ k: 'points', label: 'Points as clue-giver', agg: 'total' }, { k: 'cards', label: 'Cards guessed', agg: 'total' }, { k: 'streak', label: 'Best turn', agg: 'best' }],
+    frequency: [{ k: 'bullseyes', label: 'Bullseyes', agg: 'total' }, { k: 'points', label: 'Points scored', agg: 'total' }, { k: 'coop', label: 'Best co-op score', agg: 'best' }],
+    faux: [{ k: 'escapes', label: 'Escapes as the Chameleon', agg: 'total' }, { k: 'caught', label: 'Chameleons caught', agg: 'total' }, { k: 'points', label: 'Best score', agg: 'best' }],
+    spill: [{ k: 'spills', label: 'Questions answered', agg: 'total' }, { k: 'sips', label: 'Sips taken', agg: 'total' }, { k: 'dares', label: 'Dares done', agg: 'total' }, { k: 'chickens', label: 'Chickened out', agg: 'total' }],
+    row: [{ k: 'lines', label: 'Rows made', agg: 'total' }, { k: 'chips', label: 'Chips played', agg: 'total' }, { k: 'blocks', label: 'Rows blocked', agg: 'total' }],
+    firstsight: [{ k: 'answered', label: 'Cards answered', agg: 'total' }, { k: 'right', label: 'Snap judgments right', agg: 'total' }, { k: 'spicy', label: 'Nights with Late Shift', agg: 'total' }],
+    clippings: [{ k: 'tops', label: 'Rounds won', agg: 'total' }, { k: 'votes', label: 'Votes received', agg: 'total' }, { k: 'points', label: 'Best score', agg: 'best' }],
+    deepend: [{ k: 'hearts', label: 'Hearts for answers', agg: 'total' }, { k: 'deep', label: 'Deep End cards taken', agg: 'total' }, { k: 'reads', label: 'Mind reads', agg: 'total' }, { k: 'spicy', label: 'Nights with the Spicy pack', agg: 'total' }],
+    friendship: [{ k: 'endless', label: 'Best Endless run (sectors)', agg: 'best' }, { k: 'sectors', label: 'Sectors cleared', agg: 'total' }, { k: 'done', label: 'Orders carried out', agg: 'total' }],
+    friendlyfire: [{ k: 'hits', label: 'Hits', agg: 'total' }, { k: 'sinks', label: 'Ships sunk', agg: 'total' }, { k: 'streak', label: 'Longest hit streak', agg: 'best' }]
+  };
+  // Games with nobody winning: their stats are just for fun.
+  var FUN = { spill: true, firstsight: true, deepend: true };
+  // How each game's stats id maps to the hub's box (most are the same word).
+  var GAME_OF = {};
+
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function gameFor(id) {
+    var want = GAME_OF[id] || id;
+    for (var i = 0; i < GAMES.length; i++) if (GAMES[i].id === want || GAMES[i].stats === id) return GAMES[i];
+    return null;
+  }
+  function gameName(id) { var g = gameFor(id); return g ? (g.box || g.name) : id; }
+  function num(n) { return Number(n || 0).toLocaleString('en-US'); }
+  function fmt(v, f) {
+    if (v == null || v === '') return '–';
+    if (f === 'money') return (v < 0 ? '−$' : '$') + num(Math.abs(Math.round(v)));
+    if (f === 'sec') return Number(v).toFixed(2).replace(/0$/, '') + ' s';
+    return num(v);
+  }
+  function pct(w, n) { return n ? Math.round(100 * w / n) + '%' : '–'; }
+  function ago(t) {
+    if (!t) return '';
+    var d = (Date.now() - new Date(t).getTime()) / 1000;
+    if (d < 90) return 'just now';
+    if (d < 3600) return Math.round(d / 60) + ' min ago';
+    if (d < 86400) return Math.round(d / 3600) + ' h ago';
+    if (d < 86400 * 30) { var n = Math.round(d / 86400); return n === 1 ? 'yesterday' : n + ' days ago'; }
+    return new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+  function b64(s) { return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+
+  /* ------------------------------------------------------------- the database */
+
+  function rpc(name, args, jwt) {
+    if (!ON) return Promise.reject(new Error('Profiles aren’t switched on yet.'));
+    var h = { 'content-type': 'application/json', apikey: CFG.key };
+    if (jwt) h.authorization = 'Bearer ' + jwt;
+    return fetch(CFG.url + '/rest/v1/rpc/' + name, { method: 'POST', headers: h, body: JSON.stringify(args || {}) })
+      .then(function (r) {
+        return r.json().catch(function () { return null; }).then(function (j) {
+          if (!r.ok) throw new Error((j && (j.message || j.error_description || j.error)) || 'Couldn’t reach the profiles. Try again.');
+          if (j && j.error) throw new Error(j.error);
+          return j;
+        });
+      }, function () { throw new Error('Couldn’t reach the profiles. Check the connection and try again.'); });
+  }
+
+  /* ------------------------------------------------------------ who's signed in */
+
+  function me() { try { var m = JSON.parse(localStorage.getItem(KEY) || 'null'); return m && m.token && m.profile ? m : null; } catch (e) { return null; } }
+  function setMe(m) { try { if (m) localStorage.setItem(KEY, JSON.stringify(m)); else localStorage.removeItem(KEY); } catch (e) { /* private mode */ } badge(); }
+
+  window.GNPHub = {
+    me: me,
+    // The address of a game page, with the signed-in profile riding along (only for game pages).
+    link: function (url, use) {
+      var m = me();
+      if (!m || !gameAt(url)) return url;
+      var p = { token: m.token, name: m.profile.name, emoji: m.profile.emoji };
+      if (use) p.use = 1;
+      return url + (url.indexOf('#') >= 0 ? '&' : '#') + 'gnp=' + b64(JSON.stringify(p));
+    }
+  };
+  function gameAt(url) {
+    try { var o = new URL(url, location.href).origin; } catch (e) { return null; }
+    for (var i = 0; i < GAMES.length; i++) { try { if (new URL(GAMES[i].url).origin === o) return GAMES[i]; } catch (e) { /* bad entry */ } }
+    return null;
+  }
+
+  /* ---------------------------------------------------------------- the page */
+
+  var dlg = $('players'), body = $('pl-body'), tabs = $('pl-tabs');
+  if (!dlg) return;
+  var view = { tab: 'me' }, back = null, pendingAuth = null;
+
+  function badge() {
+    var b = $('players-open'); if (!b) return;
+    var m = me();
+    b.hidden = !ON;
+    b.innerHTML = m ? '<span class="plface" aria-hidden="true">' + esc(m.profile.emoji) + '</span>' + esc(m.profile.name) : 'Player profiles';
+    b.setAttribute('aria-label', m ? 'Your profile: ' + m.profile.name : 'Player profiles');
+  }
+
+  function show(tab, extra) {
+    view = Object.assign({ tab: tab }, extra || {});
+    var ts = tabs.querySelectorAll('button');
+    for (var i = 0; i < ts.length; i++) ts[i].setAttribute('aria-selected', String(ts[i].getAttribute('data-tab') === (tab === 'player' ? 'everyone' : tab)));
+    if (!dlg.open) { var others = document.querySelectorAll('dialog[open]'); for (var j = 0; j < others.length; j++) others[j].close(); dlg.showModal(); }
+    draw();
+  }
+  function say(html) { body.innerHTML = html; }
+  function loading(what) { say('<p class="plwait" role="status">' + esc(what || 'Loading…') + '</p>'); }
+  function oops(e, retry) {
+    say('<p class="plerr" role="alert">' + esc(e && e.message || 'Something went wrong.') + '</p>' + (retry ? '<button class="btn" type="button" data-do="retry">Try again</button>' : ''));
+    var b = body.querySelector('[data-do="retry"]'); if (b) b.onclick = retry;
+  }
+
+  function draw() {
+    if (!ON) return say('<p class="plnote">Player profiles aren’t switched on yet.</p>');
+    if (view.tab === 'me') return drawMe();
+    if (view.tab === 'everyone') return drawEveryone();
+    if (view.tab === 'player') return drawPlayer(view.id);
+    if (view.tab === 'leaders') return drawLeaders(view.game || 'all');
+    if (view.tab === 'compare') return drawCompare(view.a, view.b);
+  }
+
+  /* ---- me: sign in, make a profile, or your own page */
+
+  function backBox() {
+    if (!back) return '';
+    var g = gameAt(back);
+    return '<div class="plback"><p>Signed in. Head back to ' + esc(g ? (g.box || g.name) : 'the game') + ' and pick your profile on the join screen.</p>' +
+      '<a class="btn main" id="pl-back" href="' + esc(window.GNPHub.link(back, true)) + '">Back to ' + esc(g ? (g.box || g.name) : 'the game') + '</a></div>';
+  }
+
+  function drawMe() {
+    var m = me();
+    if (m) {
+      loading('Loading your stats…');
+      return rpc('gn_profile', { p_id: m.profile.id }).then(function (d) {
+        if (view.tab !== 'me') return;
+        say(backBox() + playerHtml(d, true) +
+          '<div class="placts">' +
+          '<button class="btn" type="button" data-do="edit">Change name, emoji or PIN</button>' +
+          (m.profile.has_login ? '' : '<button class="btn" type="button" data-do="link">Add email or Google sign-in</button>') +
+          '<button class="btn" type="button" data-do="out">Sign out on this device</button>' +
+          '<button class="btn danger" type="button" data-do="delete">Delete my profile</button></div>');
+        wirePlayer();
+        body.querySelector('[data-do="edit"]').onclick = drawEdit;
+        var l = body.querySelector('[data-do="link"]'); if (l) l.onclick = function () { drawLogin(true); };
+        body.querySelector('[data-do="out"]').onclick = function () { rpc('gn_logout', { p_token: m.token }).catch(function () {}); setMe(null); back = null; draw(); };
+        body.querySelector('[data-do="delete"]').onclick = drawDelete;
+      }, function (e) { oops(e, drawMe); });
+    }
+    if (pendingAuth && pendingAuth.needs) return drawNewFromLogin();
+    drawSignIn(view.mode || 'new');
+  }
+
+  function emojiPicker(sel) {
+    return '<div class="plemoji" role="radiogroup" aria-label="Pick an emoji">' + EMOJI.map(function (e) {
+      return '<button type="button" role="radio" aria-checked="' + (e === sel) + '" data-e="' + e + '">' + e + '</button>';
+    }).join('') + '</div>';
+  }
+  function wireEmoji(onPick) {
+    var bs = body.querySelectorAll('.plemoji button');
+    for (var i = 0; i < bs.length; i++) bs[i].onclick = function () {
+      for (var j = 0; j < bs.length; j++) bs[j].setAttribute('aria-checked', 'false');
+      this.setAttribute('aria-checked', 'true'); onPick(this.getAttribute('data-e'));
+    };
+  }
+  function pinField(id, label, optional) {
+    return '<label class="plfield">' + label + '<input id="' + id + '" class="plpin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"' + (optional ? ' placeholder="Leave blank to keep it"' : ' placeholder="••••"') + '></label>';
+  }
+  function busy(form, on) { var b = form.querySelector('button[type="submit"]'); if (b) { b.disabled = on; b.classList.toggle('busy', on); } }
+  function formErr(t) { var e = $('pl-err'); if (e) e.textContent = t || ''; }
+
+  function drawSignIn(mode) {
+    view.mode = mode;
+    var emoji = EMOJI[Math.floor(Math.random() * EMOJI.length)];
+    var seg = '<div class="plseg" role="tablist">' +
+      '<button type="button" role="tab" data-m="new" aria-selected="' + (mode === 'new') + '">New profile</button>' +
+      '<button type="button" role="tab" data-m="pin" aria-selected="' + (mode === 'pin') + '">Sign in</button>' +
+      '<button type="button" role="tab" data-m="email" aria-selected="' + (mode === 'email') + '">Email or Google</button></div>';
+    var intro = '<p class="plnote">' + (back ? 'Sign in, then head back to your game to play as yourself.' : 'Track your wins in every game and see how you stack up. Totally optional: you can always play as a guest.') + '</p>';
+    var form;
+    if (mode === 'new') {
+      form = '<form id="pl-form" class="plform" autocomplete="off">' +
+        '<label class="plfield">Name<input id="pl-name" maxlength="16" autocapitalize="words" placeholder="What friends call you"></label>' +
+        '<div class="plfield">Emoji' + emojiPicker(emoji) + '</div>' +
+        pinField('pl-pin', 'Pick a 4-digit PIN') +
+        '<p class="plsmall">The PIN lets you sign in on another phone. Names are unique, so you can find each other.</p>' +
+        '<p class="plerr" id="pl-err" role="alert"></p>' +
+        '<button class="btn main" type="submit">Make my profile</button></form>';
+    } else if (mode === 'pin') {
+      form = '<form id="pl-form" class="plform" autocomplete="off">' +
+        '<label class="plfield">Name<input id="pl-name" maxlength="16" autocapitalize="words" placeholder="Your profile name"></label>' +
+        pinField('pl-pin', 'PIN') +
+        '<p class="plerr" id="pl-err" role="alert"></p>' +
+        '<button class="btn main" type="submit">Sign in</button></form>';
+    } else {
+      form = loginForm(false);
+    }
+    say(intro + seg + form);
+    var ss = body.querySelectorAll('.plseg button');
+    for (var i = 0; i < ss.length; i++) ss[i].onclick = function () { drawSignIn(this.getAttribute('data-m')); };
+    if (mode === 'email') return wireLogin(false);
+    wireEmoji(function (e) { emoji = e; });
+    var f = $('pl-form');
+    f.onsubmit = function (ev) {
+      ev.preventDefault();
+      var name = $('pl-name').value.trim(), pin = $('pl-pin').value.trim();
+      if (!name) return formErr('Type a name first.');
+      if (!/^[0-9]{4}$/.test(pin)) return formErr('The PIN is 4 numbers.');
+      busy(f, true); formErr('');
+      (mode === 'new' ? rpc('gn_create', { p_name: name, p_emoji: emoji, p_pin: pin }) : rpc('gn_login', { p_name: name, p_pin: pin }))
+        .then(function (r) { setMe({ token: r.token, profile: r.profile }); draw(); }, function (e) { busy(f, false); formErr(e.message); });
+    };
+    setTimeout(function () { var n = $('pl-name'); if (n && !('ontouchstart' in window)) n.focus(); }, 30);
+  }
+
+  function loginForm(linking) {
+    return '<form id="pl-form" class="plform" autocomplete="on">' +
+      (linking ? '<p class="plnote">Add a login so you can sign in with your email or Google account too. Your PIN keeps working.</p>' : '<p class="plsmall">We’ll email you a sign-in link. Open it on this device. If you don’t have a profile yet, you’ll pick a name next.</p>') +
+      '<label class="plfield">Email<input id="pl-email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"></label>' +
+      '<p class="plerr" id="pl-err" role="alert"></p>' +
+      '<button class="btn main" type="submit">Email me a link</button>' +
+      (CFG.google ? '<div class="plor">or</div><button class="btn plgoogle" type="button" id="pl-google"><span aria-hidden="true">G</span> Continue with Google</button>' : '') +
+      (linking ? '<button class="btn" type="button" id="pl-cancel">Cancel</button>' : '') +
+      '</form>';
+  }
+  function wireLogin(linking) {
+    var f = $('pl-form');
+    try { if (linking) sessionStorage.setItem('gn-link', '1'); else sessionStorage.removeItem('gn-link'); if (back) sessionStorage.setItem('gn-back', back); } catch (e) { /* private mode */ }
+    f.onsubmit = function (ev) {
+      ev.preventDefault();
+      var email = $('pl-email').value.trim();
+      if (!/^\S+@\S+\.\S+$/.test(email)) return formErr('Type your email address.');
+      busy(f, true); formErr('');
+      fetch(CFG.url + '/auth/v1/otp?redirect_to=' + encodeURIComponent(HUB), {
+        method: 'POST', headers: { 'content-type': 'application/json', apikey: CFG.key },
+        body: JSON.stringify({ email: email, create_user: true })
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok) throw new Error(j.msg || j.message || j.error_description || 'Couldn’t send the email. Try again in a minute.');
+          say('<div class="plsent"><div class="plbig" aria-hidden="true">✉️</div><h3>Check your email</h3><p>We sent a sign-in link to <b>' + esc(email) + '</b>. Open it on this device and you’ll land back here, signed in.</p></div>');
+        });
+      }).catch(function (e) { busy(f, false); formErr(e.message); });
+    };
+    var g = $('pl-google');
+    if (g) g.onclick = function () { location.assign(CFG.url + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(HUB)); };
+    var c = $('pl-cancel'); if (c) c.onclick = function () { try { sessionStorage.removeItem('gn-link'); } catch (e) { /* */ } draw(); };
+  }
+  function drawLogin(linking) { say(loginForm(linking)); wireLogin(linking); }
+
+  // Signed in with email/Google for the first time: pick a name and emoji.
+  function drawNewFromLogin() {
+    var emoji = EMOJI[Math.floor(Math.random() * EMOJI.length)];
+    say('<p class="plnote">You’re signed in. Last step: pick the name and emoji your friends will see.</p>' +
+      '<form id="pl-form" class="plform" autocomplete="off">' +
+      '<label class="plfield">Name<input id="pl-name" maxlength="16" autocapitalize="words" placeholder="What friends call you"></label>' +
+      '<div class="plfield">Emoji' + emojiPicker(emoji) + '</div>' +
+      '<p class="plsmall">Already have a profile with a PIN? Cancel, sign in with the PIN, then pick “Add email or Google sign-in”.</p>' +
+      '<p class="plerr" id="pl-err" role="alert"></p>' +
+      '<button class="btn main" type="submit">Make my profile</button>' +
+      '<button class="btn" type="button" id="pl-cancel">Cancel</button></form>');
+    wireEmoji(function (e) { emoji = e; });
+    $('pl-cancel').onclick = function () { pendingAuth = null; draw(); };
+    var f = $('pl-form');
+    f.onsubmit = function (ev) {
+      ev.preventDefault();
+      var name = $('pl-name').value.trim();
+      if (!name) return formErr('Type a name first.');
+      busy(f, true); formErr('');
+      rpc('gn_auth_session', { p_name: name, p_emoji: emoji }, pendingAuth.jwt).then(function (r) {
+        pendingAuth = null; setMe({ token: r.token, profile: r.profile }); draw();
+      }, function (e) { busy(f, false); formErr(e.message); });
+    };
+  }
+
+  function drawEdit() {
+    var m = me(), emoji = m.profile.emoji;
+    say('<form id="pl-form" class="plform" autocomplete="off"><h3 class="plh">Change your profile</h3>' +
+      '<label class="plfield">Name<input id="pl-name" maxlength="16" value="' + esc(m.profile.name) + '"></label>' +
+      '<div class="plfield">Emoji' + emojiPicker(emoji) + '</div>' +
+      pinField('pl-pin', m.profile.has_pin ? 'New PIN' : 'Add a PIN', true) +
+      '<p class="plsmall">Phones that already have your profile keep the old name until you open a game from here again.</p>' +
+      '<p class="plerr" id="pl-err" role="alert"></p>' +
+      '<button class="btn main" type="submit">Save</button><button class="btn" type="button" id="pl-cancel">Cancel</button></form>');
+    wireEmoji(function (e) { emoji = e; });
+    $('pl-cancel').onclick = draw;
+    var f = $('pl-form');
+    f.onsubmit = function (ev) {
+      ev.preventDefault();
+      var name = $('pl-name').value.trim(), pin = $('pl-pin').value.trim();
+      if (!name) return formErr('Type a name first.');
+      if (pin && !/^[0-9]{4}$/.test(pin)) return formErr('The PIN is 4 numbers.');
+      busy(f, true); formErr('');
+      rpc('gn_update', { p_token: m.token, p_name: name, p_emoji: emoji, p_pin: pin || null }).then(function (r) {
+        setMe({ token: m.token, profile: r.profile }); draw();
+      }, function (e) { busy(f, false); formErr(e.message); });
+    };
+  }
+
+  function drawDelete() {
+    var m = me();
+    say('<div class="plform"><h3 class="plh">Delete your profile?</h3><p class="plnote">This deletes <b>' + esc(m.profile.emoji + ' ' + m.profile.name) +
+      '</b> and every stat it has, for good. Games you played stay in your friends’ stats, without you.</p>' +
+      '<p class="plerr" id="pl-err" role="alert"></p>' +
+      '<button class="btn danger" type="button" id="pl-yes">Delete it for good</button><button class="btn" type="button" id="pl-cancel">Keep it</button></div>');
+    $('pl-cancel').onclick = draw;
+    $('pl-yes').onclick = function () {
+      this.disabled = true;
+      rpc('gn_delete', { p_token: m.token }).then(function () { setMe(null); draw(); }, function (e) { formErr(e.message); });
+    };
+  }
+
+  /* ---- one player's page */
+
+  function statCards(games, fullRow) {
+    var ids = Object.keys(games || {}).sort(function (a, b) { return (games[b].played - games[a].played) || gameName(a).localeCompare(gameName(b)); });
+    if (!ids.length) return '<p class="plnote">No games yet. Pick “Play as” on a game’s join screen and the results land here.</p>';
+    return '<div class="plgames">' + ids.map(function (id) {
+      var s = games[id], g = gameFor(id), look = (g && g.look) || {}, fun = FUN[id] || s.kind === 'fun';
+      var rows = [];
+      rows.push(['Played', num(s.played)]);
+      if (!fun) {
+        rows.push(['Wins', num(s.wins) + (s.decided ? ' <span class="plsub">(' + pct(s.wins, s.decided) + ')</span>' : '')]);
+        if (s.bot_played) rows.push(['With bots', num(s.bot_wins) + ' of ' + num(s.bot_played) + ' won']);
+        rows.push(['Best streak', num(s.best_streak) + (s.streak > 1 ? ' <span class="plsub">(' + s.streak + ' now)</span>' : '')]);
+      }
+      (STATS[id] || []).forEach(function (d) {
+        var n = s.nums && s.nums[d.k]; if (!n) return;
+        var v = d.agg === 'best' ? (d.lower ? n.low : n.best) : n.total;
+        if (d.lower && v == null) return;
+        rows.push([d.label, fmt(v, d.fmt)]);
+      });
+      return '<section class="plgame" style="--lid:' + esc(look.lid || '#333') + ';--ink2:' + esc(look.ink || '#fff') + ';--trim:' + esc(look.trim || '#fff') + ';--face:\'' + esc(look.font || 'Bricolage') + '\'">' +
+        '<h4>' + (look.art ? '<img src="' + esc(look.art) + '" alt="" width="28" height="28">' : '') + '<span>' + esc(gameName(id)) + '</span>' + (fun ? '<em>Just for fun</em>' : '') + '</h4>' +
+        '<dl>' + rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + r[1] + '</dd></div>'; }).join('') + '</dl>' +
+        '<p class="plwhen">Last played ' + esc(ago(s.last)) + '</p></section>';
+    }).join('') + '</div>';
+  }
+
+  function totals(games) {
+    var t = { played: 0, wins: 0, decided: 0, games: 0 };
+    Object.keys(games || {}).forEach(function (id) { var s = games[id]; t.played += s.played; t.wins += s.wins; t.decided += s.decided; t.games++; });
+    return t;
+  }
+
+  function playerHtml(d, mine) {
+    var p = d.profile, t = totals(d.games), m = me();
+    var head = '<div class="plhead"><div class="plface big" aria-hidden="true">' + esc(p.emoji) + '</div><div><h3>' + esc(p.name) + (mine ? ' <span class="plyou">You</span>' : '') + '</h3>' +
+      '<p>Playing since ' + esc(new Date(p.since).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })) + '</p></div></div>';
+    var big = '<div class="pltotals"><div><b>' + num(t.played) + '</b><span>games</span></div><div><b>' + num(t.wins) + '</b><span>wins</span></div>' +
+      '<div><b>' + pct(t.wins, t.decided) + '</b><span>win rate</span></div><div><b>' + num(t.games) + '</b><span>different games</span></div></div>';
+    var cmp = !mine ? '<div class="placts row"><button class="btn" type="button" data-cmp="' + esc(p.id) + '">' + (m ? 'Compare with me' : 'Compare') + '</button></div>' : '';
+    var recent = (d.recent || []).length ? '<h4 class="plh4">Recent games</h4><ul class="plrecent">' + d.recent.map(function (r) {
+      var res = r.won === true ? '<b class="win">Won</b>' : r.won === false ? '<b class="loss">Lost</b>' : '<b>Played</b>';
+      var withWho = (r.with || []).map(function (w) { return '<button type="button" class="plname" data-p="' + esc(w.id) + '">' + esc(w.emoji + ' ' + w.name) + '</button>'; }).join(' ');
+      return '<li>' + res + '<span>' + esc(gameName(r.game)) + (r.score != null && !FUN[r.game] ? ' · ' + esc(fmt(r.score, r.game === 'jeopardy' || r.game === 'wheel' || r.game === 'monopoly' ? 'money' : '')) : '') +
+        (r.bots ? ' · with bots' : '') + '</span>' + (withWho ? '<span class="plwith">with ' + withWho + '</span>' : '') + '<time>' + esc(ago(r.at)) + '</time></li>';
+    }).join('') + '</ul>' : '';
+    return head + big + cmp + '<h4 class="plh4">By game</h4>' + statCards(d.games) + recent;
+  }
+  function wirePlayer() {
+    var ns = body.querySelectorAll('[data-p]');
+    for (var i = 0; i < ns.length; i++) ns[i].onclick = function () { show('player', { id: this.getAttribute('data-p') }); };
+    var c = body.querySelector('[data-cmp]');
+    if (c) c.onclick = function () { var m = me(); show('compare', { a: m ? m.profile.id : null, b: this.getAttribute('data-cmp') }); };
+  }
+  function drawPlayer(id) {
+    var m = me();
+    if (m && m.profile.id === id) return show('me');
+    loading();
+    rpc('gn_profile', { p_id: id }).then(function (d) {
+      if (view.tab !== 'player' || view.id !== id) return;
+      say('<button class="pllink" type="button" data-do="all">← Everyone</button>' + playerHtml(d, false));
+      body.querySelector('[data-do="all"]').onclick = function () { show('everyone'); };
+      wirePlayer();
+    }, function (e) { oops(e, function () { drawPlayer(id); }); });
+  }
+
+  /* ---- everyone */
+
+  var people = null;
+  function loadPeople() { return rpc('gn_list').then(function (l) { people = l || []; return people; }); }
+  function drawEveryone() {
+    loading();
+    loadPeople().then(function (l) {
+      if (view.tab !== 'everyone') return;
+      if (!l.length) return say('<p class="plnote">No profiles yet. Make the first one on the Me tab.</p>');
+      var m = me();
+      say('<ul class="plpeople">' + l.map(function (p) {
+        return '<li><button type="button" data-p="' + esc(p.id) + '"><span class="plface" aria-hidden="true">' + esc(p.emoji) + '</span>' +
+          '<span class="plwho"><b>' + esc(p.name) + (m && m.profile.id === p.id ? ' <span class="plyou">You</span>' : '') + '</b>' +
+          '<span>' + num(p.played) + ' game' + (p.played === 1 ? '' : 's') + ' · ' + num(p.wins) + ' win' + (p.wins === 1 ? '' : 's') + (p.last ? ' · ' + esc(ago(p.last)) : '') + '</span></span></button></li>';
+      }).join('') + '</ul>');
+      wirePlayer();
+    }, function (e) { oops(e, drawEveryone); });
+  }
+
+  /* ---- leaderboards */
+
+  function gameOptions(sel, withAll) {
+    var ids = Object.keys(STATS);
+    return (withAll ? '<option value="all"' + (sel === 'all' ? ' selected' : '') + '>All games</option>' : '') +
+      ids.map(function (id) { return { id: id, n: gameName(id) }; }).sort(function (a, b) { return a.n.localeCompare(b.n); })
+        .map(function (o) { return '<option value="' + o.id + '"' + (o.id === sel ? ' selected' : '') + '>' + esc(o.n) + (FUN[o.id] ? ' (just for fun)' : '') + '</option>'; }).join('');
+  }
+  function drawLeaders(game) {
+    say('<label class="plfield plpick">Leaderboard<select id="pl-game">' + gameOptions(game, true) + '</select></label><div id="pl-board"><p class="plwait">Loading…</p></div>');
+    $('pl-game').onchange = function () { view.game = this.value; drawLeaders(this.value); };
+    var fun = !!FUN[game];
+    rpc('gn_leaderboard', { p_game: game }).then(function (rows) {
+      if (view.tab !== 'leaders' || (view.game || 'all') !== game) return;
+      rows = rows || [];
+      if (fun) rows.sort(function (a, b) { return b.played - a.played || a.name.localeCompare(b.name); });
+      var box = $('pl-board'), m = me();
+      if (!rows.length) { box.innerHTML = '<p class="plnote">Nobody has played ' + (game === 'all' ? 'anything' : esc(gameName(game))) + ' with a profile yet.</p>'; return; }
+      box.innerHTML = '<ol class="plboard">' + rows.map(function (r, i) {
+        var line = fun ? num(r.played) + ' night' + (r.played === 1 ? '' : 's')
+          : num(r.wins) + ' win' + (r.wins === 1 ? '' : 's') + ' · ' + num(r.played) + ' played · ' + (r.decided ? r.rate + '%' : '–') + (r.bot_played ? ' · ' + num(r.bot_wins) + ' vs bots' : '');
+        return '<li' + (m && m.profile.id === r.id ? ' class="mine"' : '') + '><span class="plrank">' + (fun ? '' : (i + 1)) + '</span>' +
+          '<button type="button" data-p="' + esc(r.id) + '"><span class="plface" aria-hidden="true">' + esc(r.emoji) + '</span><span class="plwho"><b>' + esc(r.name) + '</b><span>' + line + '</span></span></button></li>';
+      }).join('') + '</ol>' + (fun ? '<p class="plsmall">Nobody wins this one, so it’s sorted by nights played.</p>' : '<p class="plsmall">Wins first, then win rate. Wins against bots count, and are shown separately.</p>');
+      wirePlayer();
+    }, function (e) { $('pl-board').innerHTML = '<p class="plerr">' + esc(e.message) + '</p>'; });
+  }
+
+  /* ---- compare two players */
+
+  function drawCompare(a, b) {
+    loading();
+    (people ? Promise.resolve(people) : loadPeople()).then(function (l) {
+      if (view.tab !== 'compare') return;
+      if (l.length < 2) return say('<p class="plnote">Comparing needs at least two profiles.</p>');
+      var m = me();
+      a = a || (m ? m.profile.id : l[0].id);
+      b = b || (l.filter(function (p) { return p.id !== a; })[0] || {}).id;
+      view.a = a; view.b = b;
+      var opts = function (sel, not) { return l.map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === sel ? ' selected' : '') + (p.id === not ? ' disabled' : '') + '>' + esc(p.emoji + ' ' + p.name) + '</option>'; }).join(''); };
+      say('<div class="plvs"><select id="pl-a" aria-label="First player">' + opts(a, b) + '</select><span>vs</span><select id="pl-b" aria-label="Second player">' + opts(b, a) + '</select></div><div id="pl-cmp"><p class="plwait">Loading…</p></div>');
+      $('pl-a').onchange = function () { drawCompare(this.value, view.b === this.value ? null : view.b); };
+      $('pl-b').onchange = function () { drawCompare(view.a, this.value); };
+      rpc('gn_compare', { p_a: a, p_b: b }).then(function (d) {
+        if (view.tab !== 'compare' || view.a !== a || view.b !== b) return;
+        $('pl-cmp').innerHTML = compareHtml(d);
+      }, function (e) { $('pl-cmp').innerHTML = '<p class="plerr">' + esc(e.message) + '</p>'; });
+    }, function (e) { oops(e, function () { drawCompare(a, b); }); });
+  }
+  function compareHtml(d) {
+    var A = d.a || {}, B = d.b || {}, ag = d.a_games || {}, bg = d.b_games || {}, tog = d.together || {};
+    var ta = totals(ag), tb = totals(bg);
+    var cell = function (x, y, better) { return '<td class="' + (better > 0 ? 'lead' : '') + '">' + x + '</td><td class="' + (better < 0 ? 'lead' : '') + '">' + y + '</td>'; };
+    var cmpN = function (x, y) { return (x || 0) > (y || 0) ? 1 : (x || 0) < (y || 0) ? -1 : 0; };
+    var h2h = Object.keys(tog);
+    var hw = { a: 0, b: 0, n: 0 };
+    h2h.forEach(function (id) { if (FUN[id]) return; hw.a += tog[id].a_won; hw.b += tog[id].b_won; hw.n += tog[id].played; });
+    var out = '<table class="plcmp"><thead><tr><th></th><th>' + esc(A.emoji + ' ' + A.name) + '</th><th>' + esc(B.emoji + ' ' + B.name) + '</th></tr></thead><tbody>' +
+      '<tr class="sec"><th colspan="3">Every game</th></tr>' +
+      '<tr><th>Games played</th>' + cell(num(ta.played), num(tb.played), 0) + '</tr>' +
+      '<tr><th>Wins</th>' + cell(num(ta.wins), num(tb.wins), cmpN(ta.wins, tb.wins)) + '</tr>' +
+      '<tr><th>Win rate</th>' + cell(pct(ta.wins, ta.decided), pct(tb.wins, tb.decided), cmpN(ta.decided && ta.wins / ta.decided, tb.decided && tb.wins / tb.decided)) + '</tr>' +
+      (hw.n ? '<tr><th>Head to head</th>' + cell(num(hw.a) + ' won', num(hw.b) + ' won', cmpN(hw.a, hw.b)) + '</tr>' : '');
+    var ids = Object.keys(ag).concat(Object.keys(bg)).filter(function (x, i, arr) { return arr.indexOf(x) === i; })
+      .sort(function (x, y) { return gameName(x).localeCompare(gameName(y)); });
+    ids.forEach(function (id) {
+      var sa = ag[id] || { played: 0, wins: 0, decided: 0, nums: {} }, sb = bg[id] || { played: 0, wins: 0, decided: 0, nums: {} }, fun = FUN[id], t = tog[id];
+      out += '<tr class="sec"><th colspan="3">' + esc(gameName(id)) + (fun ? ' <em>just for fun</em>' : '') + '</th></tr>';
+      out += '<tr><th>Played</th>' + cell(num(sa.played), num(sb.played), 0) + '</tr>';
+      if (!fun) {
+        out += '<tr><th>Wins</th>' + cell(num(sa.wins) + ' <span class="plsub">' + pct(sa.wins, sa.decided) + '</span>', num(sb.wins) + ' <span class="plsub">' + pct(sb.wins, sb.decided) + '</span>', cmpN(sa.wins, sb.wins)) + '</tr>';
+        out += '<tr><th>Best streak</th>' + cell(num(sa.best_streak), num(sb.best_streak), cmpN(sa.best_streak, sb.best_streak)) + '</tr>';
+      }
+      (STATS[id] || []).forEach(function (s) {
+        var na = sa.nums && sa.nums[s.k], nb = sb.nums && sb.nums[s.k];
+        if (!na && !nb) return;
+        var pick = function (n) { return n ? (s.agg === 'best' ? (s.lower ? n.low : n.best) : n.total) : null; };
+        var va = pick(na), vb = pick(nb), better = va == null ? -1 : vb == null ? 1 : cmpN(va, vb) * (s.lower ? -1 : 1);
+        if (fun) better = 0;
+        out += '<tr><th>' + esc(s.label) + '</th>' + cell(fmt(va, s.fmt), fmt(vb, s.fmt), better) + '</tr>';
+      });
+      if (t) out += '<tr class="tog"><th>Together</th><td colspan="2">' + num(t.played) + ' game' + (t.played === 1 ? '' : 's') +
+        (fun ? '' : ': ' + esc(A.name) + ' won ' + num(t.a_won) + ', ' + esc(B.name) + ' won ' + num(t.b_won) + (t.both_won ? ', both won ' + num(t.both_won) : '')) + '</td></tr>';
+    });
+    out += '</tbody></table>';
+    if (!ids.length) out += '<p class="plnote">Neither of them has played a game with a profile yet.</p>';
+    return out;
+  }
+
+  /* ---------------------------------------------------------------- wiring */
+
+  tabs.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-tab]'); if (!b) return;
+    show(b.getAttribute('data-tab'));
+  });
+  var openBtn = $('players-open');
+  if (openBtn) openBtn.addEventListener('click', function () { show('me'); });
+  dlg.addEventListener('close', function () {
+    if (/^#(players|profile|leaders|compare)/.test(location.hash)) try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* */ }
+  });
+
+  // Coming back from an email link or Google: #access_token=...&...
+  function fromAuth() {
+    var h = location.hash || '';
+    if (!/(^#|&)(access_token|error_description)=/.test(h)) return false;
+    var q = new URLSearchParams(h.slice(1));
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* */ }
+    try { back = back || sessionStorage.getItem('gn-back'); } catch (e) { /* */ }
+    if (back && !gameAt(back)) back = null;
+    var linking = false;
+    try { linking = sessionStorage.getItem('gn-link') === '1'; sessionStorage.removeItem('gn-link'); } catch (e) { /* */ }
+    if (q.get('error_description')) { show('me'); oops(new Error(q.get('error_description').replace(/\+/g, ' '))); return true; }
+    var jwt = q.get('access_token'), m = me();
+    show('me'); loading('Signing you in…');
+    if (linking && m) {
+      rpc('gn_link_auth', { p_token: m.token }, jwt).then(function (r) { setMe({ token: m.token, profile: r.profile }); draw(); }, function (e) { oops(e); });
+      return true;
+    }
+    rpc('gn_auth_session', {}, jwt).then(function (r) {
+      if (r.needs) { pendingAuth = { jwt: jwt, needs: true }; return draw(); }
+      setMe({ token: r.token, profile: r.profile }); draw();
+    }, function (e) { oops(e); });
+    return true;
+  }
+
+  // #players, #leaders, #compare, #player-<id>, and #profile=<game page> (from a game's "Track your stats" link).
+  function fromHash() {
+    var h = location.hash || '';
+    var m = /^#profile=(.+)$/.exec(h);
+    if (m) {
+      var u = decodeURIComponent(m[1]);
+      back = gameAt(u) ? u : null;
+      try { if (back) sessionStorage.setItem('gn-back', back); } catch (e) { /* */ }
+      return show('me');
+    }
+    if (/^#(players|profiles?)$/i.test(h)) return show('me');
+    if (/^#leaders$/i.test(h)) return show('leaders');
+    if (/^#compare$/i.test(h)) return show('compare');
+    var p = /^#player-([0-9a-f-]{36})$/i.exec(h);
+    if (p) return show('player', { id: p[1] });
+  }
+
+  badge();
+  if (ON) {
+    if (!fromAuth()) fromHash();
+    window.addEventListener('hashchange', fromHash);
+    // Check the saved sign-in still works (signed out elsewhere, or the profile was deleted).
+    var mm = me();
+    if (mm) rpc('gn_me', { p_token: mm.token }).then(function (r) { setMe({ token: mm.token, profile: r.profile }); }, function (e) { if (/signed out/.test(e.message)) setMe(null); });
+  }
+})();
