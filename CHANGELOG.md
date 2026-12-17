@@ -3,7 +3,7 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
-## 1.11.0 · December 16, 2026
+## 1.11.0 · December 16, 2026 · commit `d2b8e9f`
 
 **Game fifteen on the shelf: Friend Clippings**
 - A new box for **Friend Clippings** (https://friend-clippings.onrender.com), a cut-out word game:
