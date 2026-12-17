@@ -113,7 +113,7 @@ def main():
         check('every game is also in the no-JavaScript list', missing == [], missing)
         check('version matches in hub.js, package.json and index.html', page.inner_text('#ver') == __import__('json').loads((ROOT / 'package.json').read_text())['version'] and html.count('?v=' + page.inner_text('#ver')) == 3)
         check('every box picture loaded', page.evaluate("[...document.querySelectorAll('.box img')].every(i => i.complete && i.naturalWidth > 0)"))
-        check('fonts loaded', page.evaluate("['800 20px Bricolage','20px Anton','800 20px Cinzel','20px \"Lilita One\"','20px \"Germania One\"','800 20px Fraunces','20px Righteous','20px Shrikhand','20px \"Bagel Fat One\"'].every(f => document.fonts.check(f))"))
+        check('fonts loaded', page.evaluate("['800 20px Bricolage','20px Anton','800 20px Cinzel','20px \"Lilita One\"','20px \"Germania One\"','800 20px Fraunces','20px Righteous','20px Shrikhand','20px \"Bagel Fat One\"','20px Bungee'].every(f => document.fonts.check(f))"))
         check('no box name is clipped', page.evaluate("[...document.querySelectorAll('.box')].every(b => b.scrollHeight <= b.clientHeight + 1 && b.scrollWidth <= b.clientWidth + 1) && [...document.querySelectorAll('.box .name')].every(n => n.scrollWidth <= n.clientWidth + 1)"))
         check('nothing woken just by visiting', sum(games.knocks.values()) == 0, games.knocks)
         check('page does not scroll sideways', page.evaluate('document.documentElement.scrollWidth <= innerWidth'))

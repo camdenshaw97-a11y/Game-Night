@@ -3,6 +3,16 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.9.0 · December 16, 2026
+
+**Game thirteen on the shelf: Friends in a Row**
+- A new box for **Friends in a Row** (https://friends-in-a-row.onrender.com), a card-and-chip game
+  for teams: play a card from your phone, claim its space on the board, five in a row is a line.
+  Works with a TV or on phones alone, so a phone's button reads "Play on this phone".
+- Its room codes start with **V**, so Join a game wakes it from a code alone.
+- The box uses the game's own look: a cream card board with a diagonal row of chips on late-night
+  plum, Bungee lettering (added to `fonts/`).
+
 ## 1.8.0 · December 16, 2026 · commit `6680e7d`
 
 **Game twelve on the shelf: Spill or Sip**

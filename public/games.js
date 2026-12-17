@@ -15,7 +15,7 @@
             that way). The "Join a game" button reads a code's first letter to know which game to
             wake. Each game needs its own letter.
    look     lid = box colour · ink = lettering · trim = the thin frame and accents
-            font = one of the fonts in fonts/ (Anton, Cinzel, Lilita One, Germania One, Fraunces, Righteous, Shrikhand, Bagel Fat One) or leave out
+            font = one of the fonts in fonts/ (Anton, Cinzel, Lilita One, Germania One, Fraunces, Righteous, Shrikhand, Bagel Fat One, Bungee) or leave out
             art = picture on the lid, a file in art/ (leave out and the box shows the first letter) */
 
 window.GAMES = [
@@ -114,6 +114,14 @@ window.GAMES = [
     pitch: '18+. Ask a friend a question: they answer out loud, or they drink. The questions heat up from Warm-up to No Filter, and anyone not drinking takes dares instead.',
     players: '2 to 16, adults only', screen: 'optional', host: 'None. The first player in runs the settings',
     look: { lid: '#1b0a1f', ink: '#ffd36e', trim: '#ff4f6d', font: 'Bagel Fat One', art: 'art/spill.svg' }
+  },
+  {
+    id: 'row', name: 'Friends in a Row',
+    url: 'https://friends-in-a-row.onrender.com', tv: '/tv', phone: '/',
+    code: 'V',
+    pitch: 'Play a card, claim its space on the board, and race the other team to five chips in a row. Wild Jacks go anywhere; Bump Jacks knock a chip off.',
+    players: '2 to 12 in two or three teams, bots fill seats', screen: 'optional', host: 'None. The first player in runs the settings',
+    look: { lid: '#2a1550', ink: '#ffc53d', trim: '#fbf3e4', font: 'Bungee', art: 'art/row.svg' }
   }
 ];
 
