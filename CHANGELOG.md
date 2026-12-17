@@ -3,7 +3,7 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
-## 1.13.0 · December 16, 2026 · commit `pending`
+## 1.13.0 · December 16, 2026 · commit `563fa55`
 
 **Game seventeen on the shelf: Friendship**
 - A new box for **Friendship** (https://friendship-yuxu.onrender.com), a co-op shouting game: every
