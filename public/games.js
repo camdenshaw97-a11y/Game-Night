@@ -15,7 +15,7 @@
             that way). The "Join a game" button reads a code's first letter to know which game to
             wake. Each game needs its own letter.
    look     lid = box colour · ink = lettering · trim = the thin frame and accents
-            font = one of the fonts in fonts/ (Anton, Cinzel, Lilita One, Germania One, Fraunces, Righteous, Shrikhand, Bagel Fat One, Bungee) or leave out
+            font = one of the fonts in fonts/ (Anton, Cinzel, Lilita One, Germania One, Fraunces, Righteous, Shrikhand, Bagel Fat One, Bungee, DM Serif Display, Abril Fatface) or leave out
             art = picture on the lid, a file in art/ (leave out and the box shows the first letter) */
 
 window.GAMES = [
@@ -130,6 +130,14 @@ window.GAMES = [
     pitch: 'Get past small talk in three levels: guess what you assume about each other, ask the real questions, then look back on the night. Wildcards along the way and a private note to finish.',
     players: '2 to 16', screen: 'optional', host: 'None. The first player in runs the settings',
     look: { lid: '#fbf4e6', ink: '#2b1b33', trim: '#2fa59a', font: 'DM Serif Display', art: 'art/firstsight.svg' }
+  },
+  {
+    id: 'clippings', name: 'Friend Clippings',
+    url: 'https://friend-clippings.onrender.com', tv: '/tv', phone: '/',
+    code: 'P',
+    pitch: 'Everyone gets a pile of cut-out words. Answer the prompt with a ransom-note sentence built only from your tiles, then vote for the funniest note.',
+    players: '3 to 16, phones or a TV', screen: 'optional', host: 'None. The first player in runs the settings',
+    look: { lid: '#1F5A48', ink: '#F4EFE3', trim: '#FFE14D', font: 'Abril Fatface', art: 'art/clippings.svg' }
   }
 ];
 

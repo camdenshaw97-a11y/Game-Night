@@ -3,6 +3,16 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.11.0 · December 16, 2026
+
+**Game fifteen on the shelf: Friend Clippings**
+- A new box for **Friend Clippings** (https://friend-clippings.onrender.com), a cut-out word game:
+  everyone answers the prompt with a ransom-note sentence built from their own pile of word tiles,
+  then the table votes for the best note. Works with a TV or on phones alone.
+- Its room codes start with **P**, so Join a game wakes it from a code alone.
+- The box uses the game's own look: mismatched cut-out letters on cutting-mat green, Abril Fatface
+  lettering (added to `fonts/`).
+
 ## 1.10.0 · December 16, 2026 · commit `d4b0eb1`
 
 **Game fourteen on the shelf: Friend at First Sight**

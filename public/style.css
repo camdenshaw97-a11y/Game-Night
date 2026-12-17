@@ -13,6 +13,7 @@
 @font-face { font-family: 'Bagel Fat One'; src: url(fonts/bagel.woff2) format('woff2'); font-display: swap; }
 @font-face { font-family: 'Bungee'; src: url(fonts/bungee.woff2) format('woff2'); font-display: swap; }
 @font-face { font-family: 'DM Serif Display'; src: url(fonts/dmserif.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Abril Fatface'; src: url(fonts/abril.woff2) format('woff2'); font-display: swap; }
 
 :root {
   --ground: #070b24;      /* the stage */
