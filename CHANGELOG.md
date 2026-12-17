@@ -3,7 +3,7 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
-## 1.12.0 · December 16, 2026
+## 1.12.0 · December 16, 2026 · commit `b454f66`
 
 **Game sixteen on the shelf: Friends in the Deep End**
 - A new box for **Friends in the Deep End** (https://friends-in-the-deep-end.onrender.com), a game
