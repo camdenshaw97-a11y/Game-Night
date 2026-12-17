@@ -138,6 +138,14 @@ window.GAMES = [
     pitch: 'Everyone gets a pile of cut-out words. Answer the prompt with a ransom-note sentence built only from your tiles, then vote for the funniest note.',
     players: '3 to 16, phones or a TV', screen: 'optional', host: 'None. The first player in runs the settings',
     look: { lid: '#1F5A48', ink: '#F4EFE3', trim: '#FFE14D', font: 'Abril Fatface', art: 'art/clippings.svg' }
+  },
+  {
+    id: 'deepend', name: 'Friends in the Deep End',
+    url: 'https://friends-in-the-deep-end.onrender.com', tv: '/tv', phone: '/',
+    code: 'T',
+    pitch: 'Real questions, one card at a time. Start in the Shallows and sink to the Deep End, with packs for friends, couples, family, people who just met, and a Spicy 18+ pack.',
+    players: '2 to 20', screen: 'optional', host: 'None. The first player in runs the settings',
+    look: { lid: '#041a2b', ink: '#f4f1ea', trim: '#2ee6c5', font: 'DM Serif Display', art: 'art/deepend.svg' }
   }
 ];
 

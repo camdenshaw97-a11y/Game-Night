@@ -3,6 +3,16 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.12.0 · December 16, 2026
+
+**Game sixteen on the shelf: Friends in the Deep End**
+- A new box for **Friends in the Deep End** (https://friends-in-the-deep-end.onrender.com), a game
+  of real questions: each turn the Diver picks a card and the room answers, sinking from the Shallows
+  to the Deep End. Packs for Friends, Couples, Family, Just Met and Spicy (18+, off by default), plus
+  vote cards, Read me turns and hearts. Works with a TV or on phones alone.
+- Its room codes start with **T**, so Join a game wakes it from a code alone.
+- The box uses the game's own look: bubbles under a wave on night-dive navy, DM Serif Display lettering.
+
 ## 1.11.0 · December 16, 2026 · commit `d2b8e9f`
 
 **Game fifteen on the shelf: Friend Clippings**
