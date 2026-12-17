@@ -3,7 +3,7 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
-## 1.10.0 · December 16, 2026
+## 1.10.0 · December 16, 2026 · commit `d4b0eb1`
 
 **Game fourteen on the shelf: Friend at First Sight**
 - A new box for **Friend at First Sight** (https://friend-at-first-sight.onrender.com), a
