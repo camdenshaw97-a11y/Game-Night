@@ -3,6 +3,17 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.10.0 · December 16, 2026
+
+**Game fourteen on the shelf: Friend at First Sight**
+- A new box for **Friend at First Sight** (https://friend-at-first-sight.onrender.com), a
+  get-to-know-you game in three levels: guess what you assume about each other, ask the real
+  questions, then look back on the night, with wildcards along the way and a private closing note.
+  Works with a TV or on phones alone, so a phone's button reads "Play on this phone".
+- Its room codes start with **N**, so Join a game wakes it from a code alone.
+- The box uses the game's own look: two overlapping circles (marigold, teal, lilac) on a cream lid,
+  DM Serif Display lettering (added to `fonts/`).
+
 ## 1.9.0 · December 16, 2026 · commit `04ffbfc`
 
 **Game thirteen on the shelf: Friends in a Row**

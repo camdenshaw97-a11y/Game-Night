@@ -122,6 +122,14 @@ window.GAMES = [
     pitch: 'Play a card, claim its space on the board, and race the other team to five chips in a row. Wild Jacks go anywhere; Bump Jacks knock a chip off.',
     players: '2 to 12 in two or three teams, bots fill seats', screen: 'optional', host: 'None. The first player in runs the settings',
     look: { lid: '#2a1550', ink: '#ffc53d', trim: '#fbf3e4', font: 'Bungee', art: 'art/row.svg' }
+  },
+  {
+    id: 'firstsight', name: 'Friend at First Sight',
+    url: 'https://friend-at-first-sight.onrender.com', tv: '/tv', phone: '/',
+    code: 'N',
+    pitch: 'Get past small talk in three levels: guess what you assume about each other, ask the real questions, then look back on the night. Wildcards along the way and a private note to finish.',
+    players: '2 to 16', screen: 'optional', host: 'None. The first player in runs the settings',
+    look: { lid: '#fbf4e6', ink: '#2b1b33', trim: '#2fa59a', font: 'DM Serif Display', art: 'art/firstsight.svg' }
   }
 ];
 
