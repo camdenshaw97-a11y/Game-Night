@@ -213,7 +213,7 @@ def main():
         page.wait_for_timeout(250); page.screenshot(path=str(SHOTS / 'desktop-join.png'))
         page.fill('#join-code', 'ab'); page.keyboard.press('Enter')
         check('a short code says so', page.inner_text('#join-err') == 'Room codes are four letters.', page.inner_text('#join-err'))
-        page.fill('#join-code', 'zzzz'); page.keyboard.press('Enter')
+        page.fill('#join-code', 'aqqq'); page.keyboard.press('Enter')   # no game's codes start with a vowel
         check('a code no game makes says so, and wakes nothing', 'doesn’t match any game' in page.inner_text('#join-err') and sum(games.knocks.values()) == 0, page.inner_text('#join-err'))
         games.rooms['clue-4fcu.onrender.com'] = [{'code': 'CKLM', 'players': 3, 'started': False, 'idle': 0}]
         page.fill('#join-code', 'cqqq'); page.keyboard.press('Enter')

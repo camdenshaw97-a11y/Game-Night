@@ -146,6 +146,14 @@ window.GAMES = [
     pitch: 'Real questions, one card at a time. Start in the Shallows and sink to the Deep End, with packs for friends, couples, family, people who just met, and a Spicy 18+ pack.',
     players: '2 to 20', screen: 'optional', host: 'None. The first player in runs the settings',
     look: { lid: '#041a2b', ink: '#f4f1ea', trim: '#2ee6c5', font: 'DM Serif Display', art: 'art/deepend.svg' }
+  },
+  {
+    id: 'friendship', name: 'Friendship',
+    url: 'https://friendship-yuxu.onrender.com', tv: '/tv', phone: '/',
+    code: 'Z',
+    pitch: 'Fly a rickety spaceship together. Every phone is a different control panel and every order belongs on someone else’s, so shout! Dodge asteroids, scrub off space goo, and clear every sector, or go Endless and see how long you last.',
+    players: '2 to 8, phones or a TV', screen: 'optional', host: 'None. The first player in runs the settings',
+    look: { lid: '#0B0A23', ink: '#FFD23F', trim: '#FF5A5F', font: 'Bungee', art: 'art/friendship.svg' }
   }
 ];
 

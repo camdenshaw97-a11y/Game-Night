@@ -3,6 +3,17 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.13.0 · December 16, 2026 · commit `pending`
+
+**Game seventeen on the shelf: Friendship**
+- A new box for **Friendship** (https://friendship-yuxu.onrender.com), a co-op shouting game: every
+  phone is a different control panel, every order belongs on someone else's, and the crew flies the
+  ship through sector after sector before the hull gives out. Endless mode for lasting as long as
+  you can. Works with a TV or on phones alone.
+- Its room codes start with **Z**, so Join a game wakes it from a code alone.
+- The box uses the game's own look: the little red ship with a heart window on deep space, Bungee
+  lettering.
+
 ## 1.12.0 · December 16, 2026 · commit `b454f66`
 
 **Game sixteen on the shelf: Friends in the Deep End**
