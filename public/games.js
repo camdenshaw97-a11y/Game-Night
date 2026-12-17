@@ -15,7 +15,7 @@
             that way). The "Join a game" button reads a code's first letter to know which game to
             wake. Each game needs its own letter.
    look     lid = box colour · ink = lettering · trim = the thin frame and accents
-            font = one of the fonts in fonts/ (Anton, Cinzel, Lilita One, Germania One, Fraunces, Righteous, Shrikhand) or leave out
+            font = one of the fonts in fonts/ (Anton, Cinzel, Lilita One, Germania One, Fraunces, Righteous, Shrikhand, Bagel Fat One) or leave out
             art = picture on the lid, a file in art/ (leave out and the box shows the first letter) */
 
 window.GAMES = [
@@ -106,6 +106,14 @@ window.GAMES = [
     pitch: 'Sixteen words, one secret. Everyone knows which word it is except the Chameleon, who has to bluff a one-word clue and survive the vote.',
     players: '1 to 8, bots fill the table for two', screen: 'optional', host: 'None. The first player in runs the settings',
     look: { lid: '#12493a', ink: '#c6f432', trim: '#fff4d6', font: 'Shrikhand', art: 'art/faux.svg' }
+  },
+  {
+    id: 'spill', name: 'Spill or Sip',
+    url: 'https://spill-or-sip.onrender.com', tv: '/tv', phone: '/',
+    code: 'D',
+    pitch: '18+. Ask a friend a question: they answer out loud, or they drink. The questions heat up from Warm-up to No Filter, and anyone not drinking takes dares instead.',
+    players: '2 to 16, adults only', screen: 'optional', host: 'None. The first player in runs the settings',
+    look: { lid: '#1b0a1f', ink: '#ffd36e', trim: '#ff4f6d', font: 'Bagel Fat One', art: 'art/spill.svg' }
   }
 ];
 

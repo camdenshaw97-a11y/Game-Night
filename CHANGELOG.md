@@ -3,6 +3,18 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.8.0 · December 16, 2026 · commit (next entry)
+
+**Game twelve on the shelf: Spill or Sip**
+- A new box for **Spill or Sip** (https://spill-or-sip.onrender.com), an 18+ party game: ask a
+  friend a question, and they answer out loud or take a sip. The questions heat up from Warm-up to
+  No Filter, and anyone not drinking takes dares instead. Works with a TV or on phones alone, so a
+  phone's button reads "Play on this phone".
+- Its room codes start with **D**, so Join a game wakes it from a code alone.
+- The box uses the game's own look: a tipped coupe glass on late-night plum, Bagel Fat One
+  lettering (added to `fonts/`).
+- `npm test`: 95 of 95 (the fonts check includes Bagel Fat One; twelve boxes now).
+
 ## 1.7.0 · December 11, 2026 · commit `0e94532`
 
 **Game Night as an app on your phone**
