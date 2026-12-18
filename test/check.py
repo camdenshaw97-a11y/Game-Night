@@ -82,6 +82,8 @@ def new_page(browser, games, phone=False, errors=None, block_sw=True):
         else dict(viewport={'width': 1440, 'height': 900})
     ctx = browser.new_context(service_workers='block' if block_sw else 'allow', **kw)
     ctx.route('**://*.onrender.com/**', games.handle)
+    # Profiles off unless a check switches them on (never touch the real database from tests).
+    ctx.route('**/profiles-config.js*', lambda r: r.fulfill(status=200, content_type='text/javascript', body='window.GN_PROFILES = {};'))
     page = ctx.new_page()
     if errors is not None:
         page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
@@ -363,6 +365,7 @@ def main():
         def phone_as(ua, standalone=False):
             ctx = browser.new_context(service_workers='block', viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True, user_agent=ua)
             ctx.route('**://*.onrender.com/**', Games().handle)
+            ctx.route('**/profiles-config.js*', lambda r: r.fulfill(status=200, content_type='text/javascript', body='window.GN_PROFILES = {};'))
             if standalone: ctx.add_init_script("Object.defineProperty(navigator, 'standalone', { get: () => true })")
             pg = ctx.new_page(); pg.goto(base); pg.wait_for_load_state('networkidle')
             return pg
