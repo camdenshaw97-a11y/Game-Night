@@ -3,6 +3,17 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.16.0 · December 17, 2026
+
+**Profile pictures**
+- A profile can use a photo: pick one from the phone and it is cropped square and shrunk to a few
+  KB on the phone before it is saved. Change or remove it any time.
+- Or type any emoji at all, not just the 32 on the picker.
+- Photos show on the hub (the button, profile pages, Everyone, Leaders, Compare). Inside the games
+  players still show as their emoji.
+- Needs the updated profiles/setup.sql run once in Supabase (it adds the photo column and
+  gn_set_photo; the results key stays the same).
+
 ## 1.15.0 · December 17, 2026
 
 **Player profiles (optional)**

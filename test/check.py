@@ -399,7 +399,8 @@ def main():
 
         # ---- player profiles, with a stand-in for the database
         J = __import__('json')
-        PROFILE = {'id': '11111111-2222-3333-4444-555555555555', 'name': 'Cam', 'emoji': '🦊', 'since': '2026-12-01T00:00:00Z', 'has_pin': True, 'has_login': False}
+        PROFILE = {'id': '11111111-2222-3333-4444-555555555555', 'name': 'Cam', 'emoji': '🦊', 'since': '2026-12-01T00:00:00Z', 'has_pin': True, 'has_login': False,
+                   'photo': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg=='}
         GAMESTATS = {'jeopardy': {'kind': 'versus', 'played': 3, 'wins': 2, 'decided': 3, 'bot_played': 0, 'bot_wins': 0, 'best_streak': 2, 'streak': 1,
                                   'last': '2026-12-17T00:00:00Z', 'nums': {'money': {'total': 20000, 'best': 12400, 'low': 400}, 'fastest': {'total': 1, 'best': 0.6, 'low': 0.31}}},
                      'spill': {'kind': 'fun', 'played': 1, 'wins': 0, 'decided': 0, 'bot_played': 0, 'bot_wins': 0, 'best_streak': 0, 'streak': 0, 'last': '2026-12-17T00:00:00Z', 'nums': {'sips': {'total': 4, 'best': 4, 'low': 4}}}}
@@ -429,6 +430,11 @@ def main():
         page.fill('#pl-pin', '1234'); page.tap('#pl-form button[type=submit]'); page.wait_for_selector('.plgames')
         txt = page.inner_text('#pl-body')
         check('profiles: signed in, the button shows the profile', 'Cam' in page.text_content('#players-open'))
+        check('profiles: a profile photo shows on the button and the page', page.locator('#players-open img').count() == 1 and page.locator('.plhead img').count() == 1)
+        page.tap('[data-do="edit"]'); page.wait_for_selector('#pl-anyemoji')
+        page.fill('#pl-anyemoji', 'hi')
+        check('profiles: the any-emoji box turns away letters', 'emoji' in page.text_content('#pl-err'))
+        page.tap('#pl-cancel'); page.wait_for_selector('.plgames')
         check('profiles: stats show per game (best, total, fastest, just for fun)', '$12,400' in txt and '$20,000' in txt and '0.31 s' in txt and 'JUST FOR FUN' in txt.upper(), txt[:300])
         check('profiles: the dialog fits the phone', page.evaluate("(() => { const r = document.getElementById('players').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })()"))
         page.wait_for_timeout(250); page.screenshot(path=str(SHOTS / 'phone-profile.png'))

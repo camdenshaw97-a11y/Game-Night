@@ -20,6 +20,9 @@ create table if not exists public.gn_profiles (
   locked_until timestamptz,
   created_at   timestamptz not null default now()
 );
+-- Profile picture: a small square JPEG/WebP (about 96 px) as a data: URL, or null for the emoji.
+alter table public.gn_profiles add column if not exists photo text;
+
 create table if not exists public.gn_sessions (
   token_hash text primary key,                  -- sha256 of the token a phone keeps
   profile_id uuid not null references public.gn_profiles(id) on delete cascade,
@@ -74,12 +77,12 @@ $$;
 
 create or replace function public.gn_clean_emoji(e text) returns text
 language sql immutable as $$
-  select coalesce(nullif(left(btrim(regexp_replace(coalesce(e, ''), '[[:cntrl:]<>"a-zA-Z0-9]', '', 'g')), 8), ''), '🙂')
+  select coalesce(nullif(left(btrim(regexp_replace(coalesce(e, ''), '[[:cntrl:]<>"a-zA-Z0-9]', '', 'g')), 16), ''), '🙂')
 $$;
 
 create or replace function public.gn_profile_json(p public.gn_profiles) returns jsonb
 language sql stable as $$
-  select jsonb_build_object('id', p.id, 'name', p.name, 'emoji', p.emoji,
+  select jsonb_build_object('id', p.id, 'name', p.name, 'emoji', p.emoji, 'photo', p.photo,
     'has_pin', p.pin_hash is not null, 'has_login', p.auth_user is not null, 'since', p.created_at)
 $$;
 
@@ -194,6 +197,19 @@ begin
   return jsonb_build_object('profile', gn_profile_json(r));
 end $$;
 
+-- Set or remove (p_photo null or '') your profile picture. Only small JPEG/WebP/PNG data: URLs.
+create or replace function public.gn_set_photo(p_token text, p_photo text) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare pid uuid := gn_who(p_token); r gn_profiles; ph text := nullif(btrim(coalesce(p_photo, '')), '');
+begin
+  if pid is null then return gn_err('Sign in first.'); end if;
+  if ph is not null and (length(ph) > 30000 or ph !~ '^data:image/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$') then
+    return gn_err('That picture didn''t work. Try another one.');
+  end if;
+  update gn_profiles set photo = ph where id = pid returning * into r;
+  return jsonb_build_object('profile', gn_profile_json(r));
+end $$;
+
 create or replace function public.gn_logout(p_token text) returns jsonb
 language sql security definer set search_path = public, extensions as $$
   delete from gn_sessions where token_hash = gn_hash(p_token);
@@ -297,7 +313,7 @@ $$;
 create or replace function public.gn_list() returns jsonb
 language sql stable security definer set search_path = public, extensions as $$
   select coalesce(jsonb_agg(row_to_json(t)::jsonb order by t.last desc nulls last, t.name), '[]'::jsonb) from (
-    select p.id, p.name, p.emoji, count(x.match_id) played, count(x.match_id) filter (where x.won) wins,
+    select p.id, p.name, p.emoji, p.photo, count(x.match_id) played, count(x.match_id) filter (where x.won) wins,
       count(distinct m.game) games, max(m.played_at) last
     from gn_profiles p left join gn_results x on x.profile_id = p.id left join gn_matches m on m.id = x.match_id
     group by p.id) t
@@ -307,7 +323,7 @@ $$;
 create or replace function public.gn_profile(p_id uuid) returns jsonb
 language sql stable security definer set search_path = public, extensions as $$
   select case when p.id is null then gn_err('No such profile.') else jsonb_build_object(
-    'profile', jsonb_build_object('id', p.id, 'name', p.name, 'emoji', p.emoji, 'since', p.created_at),
+    'profile', jsonb_build_object('id', p.id, 'name', p.name, 'emoji', p.emoji, 'photo', p.photo, 'since', p.created_at),
     'games', gn_game_stats(p.id),
     'recent', coalesce((select jsonb_agg(jsonb_build_object('game', z.game, 'kind', z.kind, 'won', z.won, 'score', z.score,
                  'place', z.place, 'bots', z.has_bots, 'humans', z.humans, 'at', z.played_at,
@@ -339,7 +355,7 @@ $$;
 create or replace function public.gn_leaderboard(p_game text) returns jsonb
 language sql stable security definer set search_path = public, extensions as $$
   select coalesce(jsonb_agg(row_to_json(t)::jsonb order by t.wins desc, t.rate desc, t.played desc, t.name), '[]'::jsonb) from (
-    select p.id, p.name, p.emoji, count(*) played, count(*) filter (where x.won) wins,
+    select p.id, p.name, p.emoji, p.photo, count(*) played, count(*) filter (where x.won) wins,
       count(*) filter (where x.won is not null) decided,
       count(*) filter (where m.has_bots) bot_played, count(*) filter (where m.has_bots and x.won) bot_wins,
       round(100.0 * count(*) filter (where x.won) / greatest(count(*) filter (where x.won is not null), 1)) rate,
@@ -354,7 +370,7 @@ $$;
 revoke all on function public.gn_who(text), public.gn_new_session(uuid), public.gn_game_stats(uuid) from public, anon, authenticated;
 grant execute on function
   public.gn_create(text, text, text), public.gn_login(text, text), public.gn_auth_session(text, text),
-  public.gn_link_auth(text), public.gn_me(text), public.gn_update(text, text, text, text),
+  public.gn_link_auth(text), public.gn_me(text), public.gn_update(text, text, text, text), public.gn_set_photo(text, text),
   public.gn_logout(text), public.gn_delete(text), public.gn_record(text, jsonb),
   public.gn_list(), public.gn_profile(uuid), public.gn_compare(uuid, uuid), public.gn_leaderboard(text)
   to anon, authenticated;

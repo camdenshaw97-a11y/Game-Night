@@ -380,3 +380,20 @@ dialog[open] { animation: lift .18s ease-out; }
 .plcmp tr.sec th { padding-top: 1.1rem; font-size: .78rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); border-bottom: 1.5px solid var(--line); }
 .plcmp tr.sec em { font-style: normal; color: var(--muted); letter-spacing: .04em; }
 .plcmp tr.tog td { text-align: left; font-weight: 600; color: var(--soft); }
+
+/* profile pictures: a photo fills the round face; any emoji fits inside it */
+.plface { overflow: hidden; }
+.plface img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.playersbtn .plface { width: 1.7rem; height: 1.7rem; margin-right: .45rem; border-radius: 50%; }
+.playersbtn .plface:has(img) { box-shadow: 0 0 0 1.5px currentColor; }
+.plpic { display: flex; align-items: center; gap: 1rem; margin: .1rem 0 .2rem; }
+.plpicacts { display: grid; gap: .45rem; flex: 1; min-width: 0; }
+.plpicacts .btn { min-height: 2.9rem; letter-spacing: 0; text-transform: none; }
+.plphoto { cursor: pointer; }
+#pl-pic-note { margin: .2rem 0 .3rem; letter-spacing: 0; text-transform: none; font-weight: 500; }
+.plany { display: grid; grid-template-columns: auto 5.5rem; align-items: center; gap: .7rem; margin-top: .5rem; font-size: .85rem; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--soft); }
+.plany input { min-height: 2.9rem; padding: 0 .6rem; border-radius: 12px; border: 2px solid var(--line); background: var(--ground); color: var(--text); font-size: 1.5rem; text-align: center; }
+.plany input:focus { border-color: var(--gold); outline: none; }
+.plcmp thead th { vertical-align: bottom; }
+.plcmp thead .plface { width: 2.4rem; height: 2.4rem; margin: 0 auto .3rem; display: grid; }
+.plcmp thead th > span:not(.plface) { display: block; }

@@ -74,6 +74,12 @@
     if (d < 86400 * 30) { var n = Math.round(d / 86400); return n === 1 ? 'yesterday' : n + ' days ago'; }
     return new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   }
+  // A player's picture: their photo when they have one, else their emoji.
+  function face(p, big) {
+    p = p || {};
+    return '<span class="plface' + (big ? ' big' : '') + '" aria-hidden="true">' +
+      (p.photo ? '<img src="' + esc(p.photo) + '" alt="">' : esc(p.emoji || '🙂')) + '</span>';
+  }
   function b64(s) { return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 
   /* ------------------------------------------------------------- the database */
@@ -124,7 +130,7 @@
     var b = $('players-open'); if (!b) return;
     var m = me();
     b.hidden = !ON;
-    b.innerHTML = m ? '<span class="plface" aria-hidden="true">' + esc(m.profile.emoji) + '</span>' + esc(m.profile.name) : 'Player profiles';
+    b.innerHTML = m ? face(m.profile) + esc(m.profile.name) : 'Player profiles';
     b.setAttribute('aria-label', m ? 'Your profile: ' + m.profile.name : 'Player profiles');
   }
 
@@ -168,7 +174,7 @@
         if (view.tab !== 'me') return;
         say(backBox() + playerHtml(d, true) +
           '<div class="placts">' +
-          '<button class="btn" type="button" data-do="edit">Change name, emoji or PIN</button>' +
+          '<button class="btn" type="button" data-do="edit">Change name, picture or PIN</button>' +
           (m.profile.has_login ? '' : '<button class="btn" type="button" data-do="link">Add email or Google sign-in</button>') +
           '<button class="btn" type="button" data-do="out">Sign out on this device</button>' +
           '<button class="btn danger" type="button" data-do="delete">Delete my profile</button></div>');
@@ -188,12 +194,79 @@
       return '<button type="button" role="radio" aria-checked="' + (e === sel) + '" data-e="' + e + '">' + e + '</button>';
     }).join('') + '</div>';
   }
-  function wireEmoji(onPick) {
-    var bs = body.querySelectorAll('.plemoji button');
-    for (var i = 0; i < bs.length; i++) bs[i].onclick = function () {
-      for (var j = 0; j < bs.length; j++) bs[j].setAttribute('aria-checked', 'false');
-      this.setAttribute('aria-checked', 'true'); onPick(this.getAttribute('data-e'));
+  // The picture part of a form. st = { emoji, photo, changed }: the forms read it when saving.
+  function pictureField(st) {
+    return '<div class="plfield">Picture' +
+      '<div class="plpic"><span id="pl-prev">' + face(st, true) + '</span><div class="plpicacts">' +
+      '<label class="btn plphoto" tabindex="0"><span id="pl-photo-say">' + (st.photo ? 'Change photo' : 'Use a photo') + '</span>' +
+      '<input type="file" id="pl-file" accept="image/*" hidden></label>' +
+      '<button type="button" class="btn" id="pl-nophoto"' + (st.photo ? '' : ' hidden') + '>Remove photo</button></div></div>' +
+      '<p class="plsmall" id="pl-pic-note"></p>' +
+      emojiPicker(st.emoji) +
+      '<label class="plany">Or type any emoji<input id="pl-anyemoji" maxlength="16" autocomplete="off" autocapitalize="off" placeholder="😎"' +
+      (EMOJI.indexOf(st.emoji) < 0 ? ' value="' + esc(st.emoji) + '"' : '') + '></label></div>';
+  }
+  function firstEmoji(t) {
+    t = String(t || '').trim();
+    if (!t || /[A-Za-z0-9<>"]/.test(t)) return '';
+    if (window.Intl && Intl.Segmenter) { var it = new Intl.Segmenter().segment(t)[Symbol.iterator]().next(); if (!it.done) t = it.value.segment; }
+    return /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(t) ? t : '';
+  }
+  // A photo, cropped square and shrunk to 128 px on the phone, so it stays tiny (a few KB).
+  function shrink(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file || (file.type && !/^image\//.test(file.type))) return reject(new Error('That isn’t a picture. Try a photo.'));
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var S = 128, c = document.createElement('canvas'), w = im.naturalWidth, h = im.naturalHeight, side = Math.min(w, h);
+        c.width = c.height = S;
+        var g = c.getContext('2d');
+        g.fillStyle = '#fff'; g.fillRect(0, 0, S, S);
+        g.drawImage(im, (w - side) / 2, (h - side) / 2, side, side, 0, 0, S, S);
+        URL.revokeObjectURL(u);
+        var q = 0.82, d;
+        do {
+          d = c.toDataURL('image/webp', q);
+          if (d.indexOf('data:image/webp') !== 0) d = c.toDataURL('image/jpeg', q);
+          q -= 0.15;
+        } while (d.length > 28000 && q > 0.2);
+        if (d.length > 30000) return reject(new Error('That picture is too big. Try another one.'));
+        resolve(d);
+      };
+      im.onerror = function () { URL.revokeObjectURL(u); reject(new Error('This phone couldn’t open that picture. Try a JPEG or PNG.')); };
+      im.src = u;
+    });
+  }
+  function wirePicture(st) {
+    var prev = $('pl-prev'), any = $('pl-anyemoji'), file = $('pl-file'), none = $('pl-nophoto'), bs = body.querySelectorAll('.plemoji button');
+    function paint() {
+      prev.innerHTML = face(st, true);
+      $('pl-photo-say').textContent = st.photo ? 'Change photo' : 'Use a photo';
+      none.hidden = !st.photo;
+      $('pl-pic-note').textContent = st.photo ? 'Your photo shows on the hub. In the games you show up as your emoji.' : 'Pick an emoji, type any emoji you like, or use a photo.';
+    }
+    function mark(e) { for (var j = 0; j < bs.length; j++) bs[j].setAttribute('aria-checked', String(bs[j].getAttribute('data-e') === e)); }
+    for (var i = 0; i < bs.length; i++) bs[i].onclick = function () { st.emoji = this.getAttribute('data-e'); any.value = ''; mark(st.emoji); formErr(''); paint(); };
+    any.oninput = function () {
+      if (!any.value.trim()) return;
+      var e = firstEmoji(any.value);
+      if (!e) return formErr('Only an emoji goes in that box.');
+      formErr(''); st.emoji = e; mark(e); paint();
     };
+    file.onchange = function () {
+      var f = file.files && file.files[0]; file.value = '';
+      if (!f) return;
+      formErr(''); $('pl-photo-say').textContent = 'Shrinking it…';
+      shrink(f).then(function (d) { st.photo = d; st.changed = true; paint(); }, function (e) { paint(); formErr(e.message); });
+    };
+    file.parentNode.onkeydown = function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); file.click(); } };
+    none.onclick = function () { st.photo = null; st.changed = true; paint(); };
+    paint();
+  }
+  // After saving the rest, save the photo too if it changed.
+  function savePhoto(token, st, profile) {
+    if (!st.changed) return Promise.resolve(profile);
+    return rpc('gn_set_photo', { p_token: token, p_photo: st.photo || '' }).then(function (r) { st.changed = false; return r.profile; });
   }
   function pinField(id, label, optional) {
     return '<label class="plfield">' + label + '<input id="' + id + '" class="plpin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"' + (optional ? ' placeholder="Leave blank to keep it"' : ' placeholder="••••"') + '></label>';
@@ -203,7 +276,7 @@
 
   function drawSignIn(mode) {
     view.mode = mode;
-    var emoji = EMOJI[Math.floor(Math.random() * EMOJI.length)];
+    var pic = { emoji: EMOJI[Math.floor(Math.random() * EMOJI.length)], photo: null };
     var seg = '<div class="plseg" role="tablist">' +
       '<button type="button" role="tab" data-m="new" aria-selected="' + (mode === 'new') + '">New profile</button>' +
       '<button type="button" role="tab" data-m="pin" aria-selected="' + (mode === 'pin') + '">Sign in</button>' +
@@ -213,7 +286,7 @@
     if (mode === 'new') {
       form = '<form id="pl-form" class="plform" autocomplete="off">' +
         '<label class="plfield">Name<input id="pl-name" maxlength="16" autocapitalize="words" placeholder="What friends call you"></label>' +
-        '<div class="plfield">Emoji' + emojiPicker(emoji) + '</div>' +
+        pictureField(pic) +
         pinField('pl-pin', 'Pick a 4-digit PIN') +
         '<p class="plsmall">The PIN lets you sign in on another phone. Names are unique, so you can find each other.</p>' +
         '<p class="plerr" id="pl-err" role="alert"></p>' +
@@ -231,7 +304,7 @@
     var ss = body.querySelectorAll('.plseg button');
     for (var i = 0; i < ss.length; i++) ss[i].onclick = function () { drawSignIn(this.getAttribute('data-m')); };
     if (mode === 'email') return wireLogin(false);
-    wireEmoji(function (e) { emoji = e; });
+    if (mode === 'new') wirePicture(pic);
     var f = $('pl-form');
     f.onsubmit = function (ev) {
       ev.preventDefault();
@@ -239,8 +312,11 @@
       if (!name) return formErr('Type a name first.');
       if (!/^[0-9]{4}$/.test(pin)) return formErr('The PIN is 4 numbers.');
       busy(f, true); formErr('');
-      (mode === 'new' ? rpc('gn_create', { p_name: name, p_emoji: emoji, p_pin: pin }) : rpc('gn_login', { p_name: name, p_pin: pin }))
-        .then(function (r) { setMe({ token: r.token, profile: r.profile }); draw(); }, function (e) { busy(f, false); formErr(e.message); });
+      (mode === 'new' ? rpc('gn_create', { p_name: name, p_emoji: pic.emoji, p_pin: pin }) : rpc('gn_login', { p_name: name, p_pin: pin }))
+        .then(function (r) {
+          setMe({ token: r.token, profile: r.profile });
+          return savePhoto(r.token, pic, r.profile).then(function (p) { setMe({ token: r.token, profile: p }); }, function () { /* the profile is made; the photo can be added later */ });
+        }).then(function () { draw(); }, function (e) { busy(f, false); formErr(e.message); });
     };
     setTimeout(function () { var n = $('pl-name'); if (n && !('ontouchstart' in window)) n.focus(); }, 30);
   }
@@ -281,16 +357,16 @@
 
   // Signed in with email/Google for the first time: pick a name and emoji.
   function drawNewFromLogin() {
-    var emoji = EMOJI[Math.floor(Math.random() * EMOJI.length)];
+    var pic = { emoji: EMOJI[Math.floor(Math.random() * EMOJI.length)], photo: null };
     say('<p class="plnote">You’re signed in. Last step: pick the name and emoji your friends will see.</p>' +
       '<form id="pl-form" class="plform" autocomplete="off">' +
       '<label class="plfield">Name<input id="pl-name" maxlength="16" autocapitalize="words" placeholder="What friends call you"></label>' +
-      '<div class="plfield">Emoji' + emojiPicker(emoji) + '</div>' +
+      pictureField(pic) +
       '<p class="plsmall">Already have a profile with a PIN? Cancel, sign in with the PIN, then pick “Add email or Google sign-in”.</p>' +
       '<p class="plerr" id="pl-err" role="alert"></p>' +
       '<button class="btn main" type="submit">Make my profile</button>' +
       '<button class="btn" type="button" id="pl-cancel">Cancel</button></form>');
-    wireEmoji(function (e) { emoji = e; });
+    wirePicture(pic);
     $('pl-cancel').onclick = function () { pendingAuth = null; draw(); };
     var f = $('pl-form');
     f.onsubmit = function (ev) {
@@ -298,22 +374,23 @@
       var name = $('pl-name').value.trim();
       if (!name) return formErr('Type a name first.');
       busy(f, true); formErr('');
-      rpc('gn_auth_session', { p_name: name, p_emoji: emoji }, pendingAuth.jwt).then(function (r) {
-        pendingAuth = null; setMe({ token: r.token, profile: r.profile }); draw();
-      }, function (e) { busy(f, false); formErr(e.message); });
+      rpc('gn_auth_session', { p_name: name, p_emoji: pic.emoji }, pendingAuth.jwt).then(function (r) {
+        pendingAuth = null; setMe({ token: r.token, profile: r.profile });
+        return savePhoto(r.token, pic, r.profile).then(function (p) { setMe({ token: r.token, profile: p }); }, function () { /* add it later */ });
+      }).then(function () { draw(); }, function (e) { busy(f, false); formErr(e.message); });
     };
   }
 
   function drawEdit() {
-    var m = me(), emoji = m.profile.emoji;
+    var m = me(), pic = { emoji: m.profile.emoji, photo: m.profile.photo || null };
     say('<form id="pl-form" class="plform" autocomplete="off"><h3 class="plh">Change your profile</h3>' +
       '<label class="plfield">Name<input id="pl-name" maxlength="16" value="' + esc(m.profile.name) + '"></label>' +
-      '<div class="plfield">Emoji' + emojiPicker(emoji) + '</div>' +
+      pictureField(pic) +
       pinField('pl-pin', m.profile.has_pin ? 'New PIN' : 'Add a PIN', true) +
       '<p class="plsmall">Phones that already have your profile keep the old name until you open a game from here again.</p>' +
       '<p class="plerr" id="pl-err" role="alert"></p>' +
       '<button class="btn main" type="submit">Save</button><button class="btn" type="button" id="pl-cancel">Cancel</button></form>');
-    wireEmoji(function (e) { emoji = e; });
+    wirePicture(pic);
     $('pl-cancel').onclick = draw;
     var f = $('pl-form');
     f.onsubmit = function (ev) {
@@ -322,9 +399,10 @@
       if (!name) return formErr('Type a name first.');
       if (pin && !/^[0-9]{4}$/.test(pin)) return formErr('The PIN is 4 numbers.');
       busy(f, true); formErr('');
-      rpc('gn_update', { p_token: m.token, p_name: name, p_emoji: emoji, p_pin: pin || null }).then(function (r) {
-        setMe({ token: m.token, profile: r.profile }); draw();
-      }, function (e) { busy(f, false); formErr(e.message); });
+      rpc('gn_update', { p_token: m.token, p_name: name, p_emoji: pic.emoji, p_pin: pin || null }).then(function (r) {
+        setMe({ token: m.token, profile: r.profile });
+        return savePhoto(m.token, pic, r.profile).then(function (p) { setMe({ token: m.token, profile: p }); });
+      }).then(function () { draw(); }, function (e) { busy(f, false); formErr(e.message); });
     };
   }
 
@@ -376,7 +454,7 @@
 
   function playerHtml(d, mine) {
     var p = d.profile, t = totals(d.games), m = me();
-    var head = '<div class="plhead"><div class="plface big" aria-hidden="true">' + esc(p.emoji) + '</div><div><h3>' + esc(p.name) + (mine ? ' <span class="plyou">You</span>' : '') + '</h3>' +
+    var head = '<div class="plhead">' + face(p, true) + '<div><h3>' + esc(p.name) + (mine ? ' <span class="plyou">You</span>' : '') + '</h3>' +
       '<p>Playing since ' + esc(new Date(p.since).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })) + '</p></div></div>';
     var big = '<div class="pltotals"><div><b>' + num(t.played) + '</b><span>games</span></div><div><b>' + num(t.wins) + '</b><span>wins</span></div>' +
       '<div><b>' + pct(t.wins, t.decided) + '</b><span>win rate</span></div><div><b>' + num(t.games) + '</b><span>different games</span></div></div>';
@@ -418,7 +496,7 @@
       if (!l.length) return say('<p class="plnote">No profiles yet. Make the first one on the Me tab.</p>');
       var m = me();
       say('<ul class="plpeople">' + l.map(function (p) {
-        return '<li><button type="button" data-p="' + esc(p.id) + '"><span class="plface" aria-hidden="true">' + esc(p.emoji) + '</span>' +
+        return '<li><button type="button" data-p="' + esc(p.id) + '">' + face(p) +
           '<span class="plwho"><b>' + esc(p.name) + (m && m.profile.id === p.id ? ' <span class="plyou">You</span>' : '') + '</b>' +
           '<span>' + num(p.played) + ' game' + (p.played === 1 ? '' : 's') + ' · ' + num(p.wins) + ' win' + (p.wins === 1 ? '' : 's') + (p.last ? ' · ' + esc(ago(p.last)) : '') + '</span></span></button></li>';
       }).join('') + '</ul>');
@@ -448,7 +526,7 @@
         var line = fun ? num(r.played) + ' night' + (r.played === 1 ? '' : 's')
           : num(r.wins) + ' win' + (r.wins === 1 ? '' : 's') + ' · ' + num(r.played) + ' played · ' + (r.decided ? r.rate + '%' : '–') + (r.bot_played ? ' · ' + num(r.bot_wins) + ' vs bots' : '');
         return '<li' + (m && m.profile.id === r.id ? ' class="mine"' : '') + '><span class="plrank">' + (fun ? '' : (i + 1)) + '</span>' +
-          '<button type="button" data-p="' + esc(r.id) + '"><span class="plface" aria-hidden="true">' + esc(r.emoji) + '</span><span class="plwho"><b>' + esc(r.name) + '</b><span>' + line + '</span></span></button></li>';
+          '<button type="button" data-p="' + esc(r.id) + '">' + face(r) + '<span class="plwho"><b>' + esc(r.name) + '</b><span>' + line + '</span></span></button></li>';
       }).join('') + '</ol>' + (fun ? '<p class="plsmall">Nobody wins this one, so it’s sorted by nights played.</p>' : '<p class="plsmall">Wins first, then win rate. Wins against bots count, and are shown separately.</p>');
       wirePlayer();
     }, function (e) { $('pl-board').innerHTML = '<p class="plerr">' + esc(e.message) + '</p>'; });
@@ -483,7 +561,7 @@
     var h2h = Object.keys(tog);
     var hw = { a: 0, b: 0, n: 0 };
     h2h.forEach(function (id) { if (FUN[id]) return; hw.a += tog[id].a_won; hw.b += tog[id].b_won; hw.n += tog[id].played; });
-    var out = '<table class="plcmp"><thead><tr><th></th><th>' + esc(A.emoji + ' ' + A.name) + '</th><th>' + esc(B.emoji + ' ' + B.name) + '</th></tr></thead><tbody>' +
+    var out = '<table class="plcmp"><thead><tr><th></th><th>' + face(A) + '<span>' + esc(A.name) + '</span></th><th>' + face(B) + '<span>' + esc(B.name) + '</span></th></tr></thead><tbody>' +
       '<tr class="sec"><th colspan="3">Every game</th></tr>' +
       '<tr><th>Games played</th>' + cell(num(ta.played), num(tb.played), 0) + '</tr>' +
       '<tr><th>Wins</th>' + cell(num(ta.wins), num(tb.wins), cmpN(ta.wins, tb.wins)) + '</tr>' +
