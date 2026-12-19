@@ -3,6 +3,16 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.26.0 · December 18, 2026
+
+**The Friend Zone (a new game)**
+- A new box on the shelf: The Friend Zone, a team word-guessing game. Get your team to say the
+  word on your card without saying any of the five words in its Friend Zone, while the other team
+  watches the same card with a buzzer. 311 cards in six packs, 2 to 4 teams or one team, phones
+  only or with a TV.
+- Room codes start with AT, so "Join a game" finds it. Profiles track cards got as clue-giver,
+  best single turn and buzzes.
+
 ## 1.25.0 · December 18, 2026
 
 **Friendly Scramble (game twenty-eight)**

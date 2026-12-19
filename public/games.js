@@ -226,6 +226,14 @@ window.GAMES = [
     pitch: 'Shake a grid of letter cubes and race the sand timer: drag through touching letters on your phone to spell words. Longer words score more, and any word a friend also found gets crossed out, so hunt for the ones only you can see. Bots from Rookie to Expert can play too.',
     players: '1 to 16, bots can play', screen: 'optional', host: 'None. The first player in runs the settings',
     look: { lid: '#0F3B3C', ink: '#FFF7E8', trim: '#FF7A45', font: 'Fredoka', art: 'art/scramble.svg' }
+  },
+  {
+    id: 'friendzone', name: 'The Friend Zone', box: 'Friend Zone',
+    url: 'https://the-friend-zone.onrender.com', tv: '/tv', phone: '/',
+    code: 'AT',
+    pitch: 'Get your team to say the word on your card without saying any of the five words in its Friend Zone. The other team sees the card too, finger on the buzzer. 311 cards in six packs, two to four teams or one team chasing a high score.',
+    players: '4 to 20 in teams, or 2 and up as one team', screen: 'optional', host: 'None. The first player in runs the settings',
+    look: { lid: '#17121F', ink: '#FFD23F', trim: '#FF4757', font: 'Bungee', art: 'art/friendzone.svg' }
   }
 ];
 

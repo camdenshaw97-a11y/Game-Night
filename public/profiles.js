@@ -50,7 +50,8 @@
     fiveofafriend: [{ k: 'total', label: 'Best score', agg: 'best' }, { k: 'fives', label: 'Five of a Friends rolled', agg: 'total' }, { k: 'bonus', label: 'Top-half bonuses', agg: 'total' }, { k: 'best', label: 'Best single turn', agg: 'best' }],
     whosyourfriend: [{ k: 'right', label: 'People guessed right', agg: 'total' }, { k: 'questions', label: 'Questions asked', agg: 'total' }, { k: 'rounds', label: 'Rounds won', agg: 'total' }],
     scramble: [{ k: 'points', label: 'Points scored', agg: 'total' }, { k: 'words', label: 'Words found', agg: 'total' }, { k: 'longest', label: 'Longest word (letters)', agg: 'best' }, { k: 'best', label: 'Best round', agg: 'best' }],
-    life: [{ k: 'worth', label: 'Best net worth', agg: 'best', fmt: 'money' }, { k: 'moments', label: 'Life Moments', agg: 'total' }, { k: 'family', label: 'Family members', agg: 'total' }, { k: 'paydays', label: 'Paydays', agg: 'total' }]
+    life: [{ k: 'worth', label: 'Best net worth', agg: 'best', fmt: 'money' }, { k: 'moments', label: 'Life Moments', agg: 'total' }, { k: 'family', label: 'Family members', agg: 'total' }, { k: 'paydays', label: 'Paydays', agg: 'total' }],
+    friendzone: [{ k: 'got', label: 'Cards got as clue-giver', agg: 'total' }, { k: 'best', label: 'Best single turn', agg: 'best' }, { k: 'buzzes', label: 'Buzzes on the other team', agg: 'total' }]
   };
   // Games with nobody winning: their stats are just for fun.
   var FUN = { spill: true, firstsight: true, deepend: true };
