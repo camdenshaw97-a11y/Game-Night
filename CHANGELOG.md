@@ -3,6 +3,16 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.19.0 · December 18, 2026
+
+**Friendly Takeover (game twenty-three)**
+- A new box on the shelf: Friendly Takeover, a world conquest game for 2 to 6 empires on a party
+  map of 32 territories (the Snack Steppes, Couch Coast, Dancefloria, the Karaoke Isles, the Board
+  Game Badlands and the Sleepover Shores). Place troops, roll dice for borders, trade cards for
+  armies. Friends can share an empire; bots from Rookie to Expert fill the rest. Phones only or with a TV.
+- Room codes start with E, so "Join a game" finds it. Profiles track territories taken, empires
+  knocked out and the most territories held.
+
 ## 1.18.0 · December 18, 2026
 
 **Tile Mates (game twenty-two)**

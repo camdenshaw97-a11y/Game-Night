@@ -44,7 +44,8 @@
     friendship: [{ k: 'endless', label: 'Best Endless run (sectors)', agg: 'best' }, { k: 'sectors', label: 'Sectors cleared', agg: 'total' }, { k: 'done', label: 'Orders carried out', agg: 'total' }],
     friendlyfire: [{ k: 'hits', label: 'Hits', agg: 'total' }, { k: 'sinks', label: 'Ships sunk', agg: 'total' }, { k: 'streak', label: 'Longest hit streak', agg: 'best' }],
     frenemy: [{ k: 'snake', label: 'Games as the Snake', agg: 'total' }, { k: 'frenemy', label: 'Games on the Frenemy side', agg: 'total' }, { k: 'good', label: 'Good Vibes plans passed', agg: 'total' }, { k: 'drama', label: 'Drama plans passed', agg: 'total' }],
-    tilemates: [{ k: 'tiles', label: 'Tiles played', agg: 'total' }, { k: 'best', label: 'Most tiles in one turn', agg: 'best' }, { k: 'rebuilds', label: 'Table rebuilds', agg: 'total' }]
+    tilemates: [{ k: 'tiles', label: 'Tiles played', agg: 'total' }, { k: 'best', label: 'Most tiles in one turn', agg: 'best' }, { k: 'rebuilds', label: 'Table rebuilds', agg: 'total' }],
+    takeover: [{ k: 'captures', label: 'Territories taken', agg: 'total' }, { k: 'knocked', label: 'Empires knocked out', agg: 'total' }, { k: 'most', label: 'Most territories held', agg: 'best' }]
   };
   // Games with nobody winning: their stats are just for fun.
   var FUN = { spill: true, firstsight: true, deepend: true };

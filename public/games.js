@@ -178,6 +178,14 @@ window.GAMES = [
     pitch: 'A rummy tile game: lay down runs and groups of numbered tiles, then pull apart and rebuild the whole table to fit your own in. Four shaped colours, Wilds, rounds and a turn timer; bots from Rookie to Expert fill empty seats.',
     players: '2 to 6, bots can fill seats', screen: 'optional', host: 'None. The first player in runs the settings',
     look: { lid: '#1E6B57', ink: '#FFF6E6', trim: '#FFC94A', font: 'Lilita One', art: 'art/tilemates.svg' }
+  },
+  {
+    id: 'takeover', name: 'Friendly Takeover',
+    url: 'https://friendly-takeover.onrender.com', tv: '/tv', phone: '/',
+    code: 'E',
+    pitch: 'Split up a party world of 32 territories, from the Snack Steppes to the Karaoke Isles. Place troops, roll dice for every border, trade cards for armies, and take the world. Team up on an empire or fill the map with bots from Rookie to Expert.',
+    players: '2 to 16, bots can fill empires', screen: 'optional', host: 'None. The first player in runs the settings',
+    look: { lid: '#2A1B47', ink: '#FFF4DE', trim: '#EF4B3F', font: 'Lilita One', art: 'art/takeover.svg' }
   }
 ];
 
