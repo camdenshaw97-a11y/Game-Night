@@ -162,6 +162,14 @@ window.GAMES = [
     pitch: 'Hide your fleet of party boats on your phone, then take turns firing at your friends’ seas until one fleet is left afloat. Two to four fleets, team up or go solo, and fill any empty fleet with a bot from Rookie to Expert.',
     players: '2 to 16, bots can fill fleets', screen: 'optional', host: 'None. The first player in runs the settings',
     look: { lid: '#0A1B2E', ink: '#FFD23F', trim: '#FF5A4E', font: 'Bowlby One', art: 'art/friendlyfire.svg' }
+  },
+  {
+    id: 'frenemy', name: 'Secret Frenemy',
+    url: 'https://secret-frenemy.onrender.com', tv: '/tv', phone: '/',
+    code: 'G',
+    pitch: 'Your group chat is planning a night out, and some of you secretly want it ruined. Elect a Planner and Sidekick, pass Good Vibes or Drama plans, snoop, uninvite, and find the Snake before it gets voted in.',
+    players: '5 to 10, bots can fill seats', screen: 'optional', host: 'None. The first player in runs the settings',
+    look: { lid: '#160B24', ink: '#B6F03C', trim: '#FF3D6E', font: 'Shrikhand', art: 'art/frenemy.svg' }
   }
 ];
 

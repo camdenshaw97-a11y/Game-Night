@@ -3,6 +3,15 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.17.0 · December 18, 2026
+
+**Secret Frenemy (game twenty-one)**
+- A new box on the shelf: Secret Frenemy, a hidden-role game for 5 to 10 friends. Besties, secret
+  Frenemies and one Snake plan a night out; elect a Planner and Sidekick, pass Good Vibes or Drama
+  plans, snoop, uninvite, and find the Snake. Phones only or with a TV; bots can fill seats.
+- Room codes start with G, so "Join a game" finds it. Profiles track games as the Snake, games on
+  the Frenemy side and plans passed.
+
 ## 1.16.0 · December 17, 2026
 
 **Profile pictures**
