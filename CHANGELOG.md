@@ -3,6 +3,16 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.21.0 · December 18, 2026
+
+**Five of a Friend (game twenty-five)**
+- A new box on the shelf: Five of a Friend, a five-dice scorecard game for 1 to 12. Roll up to
+  three times, keep what you like, and fill 13 boxes, from Full House and Long Run to five the
+  same. Take turns or everyone rolls at once; bots from Rookie to Expert can sit in. Phones only
+  or with a TV.
+- Room codes start with I, so "Join a game" finds it. Profiles track best score, five-the-sames
+  rolled, top-half bonuses and best single turn.
+
 ## 1.20.0 · December 18, 2026
 
 **Friends of Letters (game twenty-four)**

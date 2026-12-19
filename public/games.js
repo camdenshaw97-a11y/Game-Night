@@ -194,6 +194,14 @@ window.GAMES = [
     pitch: 'The crossword tile game. Share a rack of seven letters with your team, build words across one board, chase the bonus squares and the 50-point Clean Sweep. Two to four teams, a real word list, and bots from Rookie to Expert.',
     players: '2 to 16, bots can fill teams', screen: 'optional', host: 'None. The first player in runs the settings',
     look: { lid: '#1B1430', ink: '#FFF3DD', trim: '#FFC94A', font: 'Alfa Slab One', art: 'art/letters.svg' }
+  },
+  {
+    id: 'fiveofafriend', name: 'Five of a Friend',
+    url: 'https://five-of-a-friend.onrender.com', tv: '/tv', phone: '/',
+    code: 'I',
+    pitch: 'Roll five dice up to three times, keep the ones you like, and fill a 13-box scorecard: runs, full houses, three and four alike, and the big one, all five the same. Take turns or all roll at once; bots from Rookie to Expert can sit in.',
+    players: '1 to 12, bots can sit in', screen: 'optional', host: 'None. The first player in runs the settings',
+    look: { lid: '#0C3B36', ink: '#FFC23D', trim: '#E8384F', font: 'Bagel Fat One', art: 'art/fiveofafriend.svg' }
   }
 ];
 

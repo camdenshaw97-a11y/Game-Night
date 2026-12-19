@@ -46,7 +46,8 @@
     frenemy: [{ k: 'snake', label: 'Games as the Snake', agg: 'total' }, { k: 'frenemy', label: 'Games on the Frenemy side', agg: 'total' }, { k: 'good', label: 'Good Vibes plans passed', agg: 'total' }, { k: 'drama', label: 'Drama plans passed', agg: 'total' }],
     tilemates: [{ k: 'tiles', label: 'Tiles played', agg: 'total' }, { k: 'best', label: 'Most tiles in one turn', agg: 'best' }, { k: 'rebuilds', label: 'Table rebuilds', agg: 'total' }],
     takeover: [{ k: 'captures', label: 'Territories taken', agg: 'total' }, { k: 'knocked', label: 'Empires knocked out', agg: 'total' }, { k: 'most', label: 'Most territories held', agg: 'best' }],
-    letters: [{ k: 'points', label: 'Points scored', agg: 'total' }, { k: 'best', label: 'Best single word', agg: 'best' }, { k: 'sweeps', label: 'Clean Sweeps', agg: 'total' }, { k: 'score', label: 'Best final score', agg: 'best' }]
+    letters: [{ k: 'points', label: 'Points scored', agg: 'total' }, { k: 'best', label: 'Best single word', agg: 'best' }, { k: 'sweeps', label: 'Clean Sweeps', agg: 'total' }, { k: 'score', label: 'Best final score', agg: 'best' }],
+    fiveofafriend: [{ k: 'total', label: 'Best score', agg: 'best' }, { k: 'fives', label: 'Five of a Friends rolled', agg: 'total' }, { k: 'bonus', label: 'Top-half bonuses', agg: 'total' }, { k: 'best', label: 'Best single turn', agg: 'best' }]
   };
   // Games with nobody winning: their stats are just for fun.
   var FUN = { spill: true, firstsight: true, deepend: true };
