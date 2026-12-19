@@ -3,6 +3,16 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.31.0 · December 18, 2026
+
+**Friend Frenzy (a new game)**
+- A new box on the shelf: Friend Frenzy, the party board game. Hop around an island on the TV
+  collecting coins and buying crowns, with lucky and whoops spaces, a shop, a piggy bank and five
+  items, and a quick phone minigame for everyone after every round (ten of them). Final Frenzy for
+  the last three rounds, bonus crowns at the end, bots from Rookie to Expert.
+- Room codes start with AM, so "Join a game" finds it. Profiles track crowns, the best coin haul
+  and minigames won.
+
 ## 1.30.0 · December 18, 2026
 
 **Friends All In (a new game)**

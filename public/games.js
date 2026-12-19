@@ -266,6 +266,14 @@ window.GAMES = [
     pitch: 'Texas Hold’em poker night with a clean, quiet table. Your cards stay on your phone while the TV shows the felt, or play phones only. Tournament with rising blinds or a cash game with rebuys, one-tap bet sizes, pre-actions, side pots done for you, and bots from Rookie to Expert to fill the seats.',
     players: '2 to 10 at the table, bots can fill in', screen: 'optional', host: 'None. The first player in runs the settings',
     look: { lid: '#0D0E12', ink: '#F5F3EE', trim: '#FFB547', font: 'Bricolage', art: 'art/allin.svg' }
+  },
+  {
+    id: 'friendfrenzy', name: 'Friend Frenzy',
+    url: 'https://friend-frenzy.onrender.com', tv: '/tv', phone: '/',
+    code: 'AM',
+    pitch: 'The party board game. Hop around a tropical island on the TV grabbing coins, dodging whoops spaces and racing to buy the crown, then everyone plays a quick minigame on their phones after every round. Ten minigames, five sneaky items, a piggy bank, a Final Frenzy and bonus crowns at the end. Bots from Rookie to Expert.',
+    players: '2 to 8, bots can fill seats', screen: 'optional', host: 'None. The first player in runs the settings',
+    look: { lid: '#2A1658', ink: '#FFC83D', trim: '#FF4D8D', font: 'Luckiest Guy', art: 'art/friendfrenzy.svg' }
   }
 ];
 
