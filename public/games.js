@@ -242,6 +242,14 @@ window.GAMES = [
     pitch: 'Twenty-five name tags on the table, and your friends are hiding in the crowd. Your Codemaker sees who is who and gives one-word clues with a number; your team taps the cards. Find all your friends first, and never tap the Frenemy. Bots can give the clues or guess.',
     players: '2 to 16 in two teams, bots can fill in', screen: 'optional', host: 'None. The first player in runs the settings',
     look: { lid: '#1EC8B4', ink: '#14112B', trim: '#FF5A4E', font: 'Bungee', art: 'art/friendcode.svg' }
+  },
+  {
+    id: 'sketchy', name: 'Sketchy Friends',
+    url: 'https://sketchy-friends.onrender.com', tv: '/tv', phone: '/',
+    code: 'AP',
+    pitch: 'One of you draws on your phone, everyone else races to guess as the drawing appears on the TV and their phones. Type guesses (near misses say so close) or shout them out. Everyone for themselves or two teams with steals, seven word packs or your own words, and a gallery of every masterpiece at the end.',
+    players: '2 to 16, bots can guess', screen: 'optional', host: 'None. The first player in runs the settings',
+    look: { lid: '#FFFDF5', ink: '#1D1B26', trim: '#FF6FAE', font: 'Permanent Marker', art: 'art/sketchy.svg' }
   }
 ];
 

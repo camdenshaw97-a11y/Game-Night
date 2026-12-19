@@ -3,6 +3,16 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.28.0 · December 18, 2026
+
+**Sketchy Friends (a new game)**
+- A new box on the shelf: Sketchy Friends, a drawing and guessing game. The artist picks a word
+  and draws it on their phone; the drawing appears live on the TV and every phone while everyone
+  races to guess. Type guesses or shout them out, everyone for themselves or two teams with steals,
+  seven word packs or your own words, bots that guess, and a gallery of every drawing at the end.
+- Room codes start with AP, so "Join a game" finds it. Profiles track points, drawings guessed,
+  drawings others got and the fastest guess.
+
 ## 1.27.0 · December 18, 2026
 
 **Friend Code (a new game)**
