@@ -11,7 +11,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.23.0';
+  var VERSION = '1.24.0';
   var GAMES = window.GAMES || [];
 
   var TRY_MS = 25000;        // how long one knock on the door may take before knocking again
@@ -250,7 +250,7 @@
   /* ---------------------------------------------------------- join a game */
 
   // For friends who weren't there when the game was started. Every game's room codes begin with
-  // that game's own letter (code in games.js), so a typed code says which game to wake: only that
+  // that game's own code (code in games.js), so a typed code says which game to wake: only that
   // one is woken. Once it is up, the game is asked which rooms it has open (/rooms), so a wrong
   // code is caught here rather than in the game. Without a code, picking a game lists its open
   // rooms. The hidden game is never in this list and never asked.
@@ -258,8 +258,11 @@
   if (joinDlg) {
     var jv = null;               // { game, code, stop, tick, since, state, done }
     var LIST_MS = 10000;         // how long the room list may take once the game is awake
+    // A game's code is one letter (the first 25 games) or, once the alphabet ran out, two letters
+    // starting with A (AD, AC, ...). A on its own is never a game, so the two schemes can't clash.
     var byLetter = {};
     GAMES.forEach(function (g) { if (g.code) byLetter[g.code.toUpperCase()] = g; });
+    var gameForCode = function (code) { return byLetter[code.slice(0, 2)] || byLetter[code.charAt(0)]; };
     var gameName = function (g) { return g.box || g.name; };
     var phonePage = function (g) { return g.url + (g.phone || '/'); };
     var roomPage = function (g, code) { return phonePage(g) + '?code=' + encodeURIComponent(code); };
@@ -382,7 +385,7 @@
       var code = ($('join-code').value || '').toUpperCase().replace(/[^A-Z]/g, '');
       $('join-code').value = code;
       if (code.length !== 4) return joinErr(code ? 'Room codes are four letters.' : 'Type the four-letter code first.');
-      var g = byLetter[code.charAt(0)];
+      var g = gameForCode(code);
       if (!g) return joinErr('That code doesn’t match any game. Check it with whoever started it.');
       lookUp(g, code);
     };

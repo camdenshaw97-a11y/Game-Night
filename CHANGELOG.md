@@ -3,6 +3,13 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.24.0 · December 18, 2026
+
+**Room codes for the next games**
+- Every single letter now belongs to a game, so new games get a two-letter code starting with A
+  (their room codes look like APXY). "Join a game" checks the first two letters before the first
+  one. A on its own is never a game, so every older code works exactly as before.
+
 ## 1.23.0 · December 18, 2026
 
 **Friends for Life (game twenty-seven)**

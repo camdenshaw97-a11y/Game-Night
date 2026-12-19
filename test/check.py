@@ -208,6 +208,8 @@ def main():
         check('Join a game button is at the top', page.is_visible('#join-open') and page.text_content('#join-open') == 'Join a game')
         letters = page.evaluate('GAMES.map(g => g.code)')
         check('every game has its own code letter', all(letters) and len(set(letters)) == len(letters), letters)
+        check('codes are one letter, or two letters starting with A (never A alone, never AQ)',
+              all((len(c) == 1 and c != 'A') or (len(c) == 2 and c[0] == 'A' and c != 'AQ') for c in letters), letters)
         page.click('#join-open'); page.wait_for_selector('#join[open]')
         check('the code box has the focus', page.evaluate("document.activeElement.id") == 'join-code')
         check('the pick list holds every game on the shelf', page.locator('#join-games .joingame').count() == n)
