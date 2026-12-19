@@ -258,6 +258,14 @@ window.GAMES = [
     pitch: 'The colour-matching card game. Match the top card by colour or number, hit your friends with Skips, U-Turns, +2s and Wild +4s, and be first to empty your hand. Down to one card? Tap WILD! before someone catches you. House rules for stacking, jump-ins and playing to 500; bots from Rookie to Expert.',
     players: '2 to 10, bots can fill seats', screen: 'optional', host: 'None. The first player in runs the settings',
     look: { lid: '#1C1440', ink: '#FFD84A', trim: '#F2445A', font: 'Titan One', art: 'art/friendswild.svg' }
+  },
+  {
+    id: 'allin', name: 'Friends All In',
+    url: 'https://friends-all-in.onrender.com', tv: '/tv', phone: '/',
+    code: 'AK',
+    pitch: 'Texas Hold’em poker night with a clean, quiet table. Your cards stay on your phone while the TV shows the felt, or play phones only. Tournament with rising blinds or a cash game with rebuys, one-tap bet sizes, pre-actions, side pots done for you, and bots from Rookie to Expert to fill the seats.',
+    players: '2 to 10 at the table, bots can fill in', screen: 'optional', host: 'None. The first player in runs the settings',
+    look: { lid: '#0D0E12', ink: '#F5F3EE', trim: '#FFB547', font: 'Bricolage', art: 'art/allin.svg' }
   }
 ];
 

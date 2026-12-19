@@ -3,6 +3,16 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.30.0 · December 18, 2026
+
+**Friends All In (a new game)**
+- A new box on the shelf: Friends All In, Texas Hold'em poker night. Your cards stay private on
+  your phone while the TV shows the table, or play phones only. Tournament with rising blinds or a
+  cash game with rebuys, one-tap bet sizes, pre-actions, side pots worked out for you, and bots
+  from Rookie to Expert.
+- Room codes start with AK, so "Join a game" finds it. Profiles track pots won, hands played,
+  biggest pot and best cash game.
+
 ## 1.29.0 · December 18, 2026
 
 **Friends Wild (a new game)**
