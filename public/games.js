@@ -250,6 +250,14 @@ window.GAMES = [
     pitch: 'One of you draws on your phone, everyone else races to guess as the drawing appears on the TV and their phones. Type guesses (near misses say so close) or shout them out. Everyone for themselves or two teams with steals, seven word packs or your own words, and a gallery of every masterpiece at the end.',
     players: '2 to 16, bots can guess', screen: 'optional', host: 'None. The first player in runs the settings',
     look: { lid: '#FFFDF5', ink: '#1D1B26', trim: '#FF6FAE', font: 'Permanent Marker', art: 'art/sketchy.svg' }
+  },
+  {
+    id: 'friendswild', name: 'Friends Wild',
+    url: 'https://friends-wild.onrender.com', tv: '/tv', phone: '/',
+    code: 'AU',
+    pitch: 'The colour-matching card game. Match the top card by colour or number, hit your friends with Skips, U-Turns, +2s and Wild +4s, and be first to empty your hand. Down to one card? Tap WILD! before someone catches you. House rules for stacking, jump-ins and playing to 500; bots from Rookie to Expert.',
+    players: '2 to 10, bots can fill seats', screen: 'optional', host: 'None. The first player in runs the settings',
+    look: { lid: '#1C1440', ink: '#FFD84A', trim: '#F2445A', font: 'Titan One', art: 'art/friendswild.svg' }
   }
 ];
 

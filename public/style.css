@@ -18,6 +18,7 @@
 @font-face { font-family: 'Alfa Slab One'; src: url(fonts/alfa.woff2) format('woff2'); font-display: swap; }
 @font-face { font-family: 'Fredoka'; src: url(fonts/fredoka.woff2) format('woff2'); font-display: swap; }
 @font-face { font-family: 'Permanent Marker'; src: url(fonts/marker.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Titan One'; src: url(fonts/titan.woff2) format('woff2'); font-display: swap; }
 
 :root {
   --ground: #070b24;      /* the stage */

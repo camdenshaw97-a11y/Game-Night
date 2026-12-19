@@ -3,6 +3,16 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.29.0 · December 18, 2026
+
+**Friends Wild (a new game)**
+- A new box on the shelf: Friends Wild, the colour-matching card game. Match the top card by colour
+  or number, play Skips, U-Turns, +2s and Wilds, and be first to empty your hand. One card left?
+  Tap WILD! before someone taps Catch. One round or play to 100, 250 or 500, house rules for
+  stacking, draw-until-it-fits and jump-ins, and bots from Rookie to Expert.
+- Room codes start with AU, so "Join a game" finds it. Profiles track the best round haul, cards
+  made others draw, catches and Wilds played.
+
 ## 1.28.0 · December 18, 2026
 
 **Sketchy Friends (a new game)**
