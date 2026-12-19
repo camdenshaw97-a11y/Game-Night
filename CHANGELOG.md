@@ -3,6 +3,15 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.18.0 · December 18, 2026
+
+**Tile Mates (game twenty-two)**
+- A new box on the shelf: Tile Mates, a rummy tile game for 2 to 6. Lay down runs and groups of
+  numbered tiles in four shaped colours, use Wilds, and rebuild the whole table to fit your tiles
+  in. Phones only or with a TV; bots from Rookie to Expert can fill seats.
+- Room codes start with O, so "Join a game" finds it. Profiles track tiles played, most tiles in
+  one turn and table rebuilds.
+
 ## 1.17.0 · December 18, 2026
 
 **Secret Frenemy (game twenty-one)**

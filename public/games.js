@@ -170,6 +170,14 @@ window.GAMES = [
     pitch: 'Your group chat is planning a night out, and some of you secretly want it ruined. Elect a Planner and Sidekick, pass Good Vibes or Drama plans, snoop, uninvite, and find the Snake before it gets voted in.',
     players: '5 to 10, bots can fill seats', screen: 'optional', host: 'None. The first player in runs the settings',
     look: { lid: '#160B24', ink: '#B6F03C', trim: '#FF3D6E', font: 'Shrikhand', art: 'art/frenemy.svg' }
+  },
+  {
+    id: 'tilemates', name: 'Tile Mates',
+    url: 'https://tile-mates.onrender.com', tv: '/tv', phone: '/',
+    code: 'O',
+    pitch: 'A rummy tile game: lay down runs and groups of numbered tiles, then pull apart and rebuild the whole table to fit your own in. Four shaped colours, Wilds, rounds and a turn timer; bots from Rookie to Expert fill empty seats.',
+    players: '2 to 6, bots can fill seats', screen: 'optional', host: 'None. The first player in runs the settings',
+    look: { lid: '#1E6B57', ink: '#FFF6E6', trim: '#FFC94A', font: 'Lilita One', art: 'art/tilemates.svg' }
   }
 ];
 
