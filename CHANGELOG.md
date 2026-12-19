@@ -3,6 +3,17 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.20.0 · December 18, 2026
+
+**Friends of Letters (game twenty-four)**
+- A new box on the shelf: Friends of Letters, a crossword tile game for 2 to 4 teams (up to 16
+  players). Each team shares a rack of seven letters on their phones and builds words across one
+  board, chasing bonus squares and the 50-point Clean Sweep. Real word list, Classic 15×15 or Quick
+  11×11 board, bots from Rookie to Expert, phones only or with a TV. Room codes start with **Q**.
+- Player profiles track its stats: points scored, best single word, Clean Sweeps, best final score.
+- Fix: Friendly Fire's stats now show on profiles (its results were saved under a different name
+  than the hub looked for).
+
 ## 1.19.0 · December 18, 2026
 
 **Friendly Takeover (game twenty-three)**

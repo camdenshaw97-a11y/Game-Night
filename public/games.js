@@ -15,7 +15,7 @@
             that way). The "Join a game" button reads a code's first letter to know which game to
             wake. Each game needs its own letter.
    look     lid = box colour · ink = lettering · trim = the thin frame and accents
-            font = one of the fonts in fonts/ (Anton, Cinzel, Lilita One, Germania One, Fraunces, Righteous, Shrikhand, Bagel Fat One, Bungee, DM Serif Display, Abril Fatface, Bowlby One) or leave out
+            font = one of the fonts in fonts/ (Anton, Cinzel, Lilita One, Germania One, Fraunces, Righteous, Shrikhand, Bagel Fat One, Bungee, DM Serif Display, Abril Fatface, Bowlby One, Alfa Slab One) or leave out
             art = picture on the lid, a file in art/ (leave out and the box shows the first letter) */
 
 window.GAMES = [
@@ -186,6 +186,14 @@ window.GAMES = [
     pitch: 'Split up a party world of 32 territories, from the Snack Steppes to the Karaoke Isles. Place troops, roll dice for every border, trade cards for armies, and take the world. Team up on an empire or fill the map with bots from Rookie to Expert.',
     players: '2 to 16, bots can fill empires', screen: 'optional', host: 'None. The first player in runs the settings',
     look: { lid: '#2A1B47', ink: '#FFF4DE', trim: '#EF4B3F', font: 'Lilita One', art: 'art/takeover.svg' }
+  },
+  {
+    id: 'letters', name: 'Friends of Letters',
+    url: 'https://friends-of-letters.onrender.com', tv: '/tv', phone: '/',
+    code: 'Q',
+    pitch: 'The crossword tile game. Share a rack of seven letters with your team, build words across one board, chase the bonus squares and the 50-point Clean Sweep. Two to four teams, a real word list, and bots from Rookie to Expert.',
+    players: '2 to 16, bots can fill teams', screen: 'optional', host: 'None. The first player in runs the settings',
+    look: { lid: '#1B1430', ink: '#FFF3DD', trim: '#FFC94A', font: 'Alfa Slab One', art: 'art/letters.svg' }
   }
 ];
 

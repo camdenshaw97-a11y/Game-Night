@@ -42,15 +42,17 @@
     clippings: [{ k: 'tops', label: 'Rounds won', agg: 'total' }, { k: 'votes', label: 'Votes received', agg: 'total' }, { k: 'points', label: 'Best score', agg: 'best' }],
     deepend: [{ k: 'hearts', label: 'Hearts for answers', agg: 'total' }, { k: 'deep', label: 'Deep End cards taken', agg: 'total' }, { k: 'reads', label: 'Mind reads', agg: 'total' }, { k: 'spicy', label: 'Nights with the Spicy pack', agg: 'total' }],
     friendship: [{ k: 'endless', label: 'Best Endless run (sectors)', agg: 'best' }, { k: 'sectors', label: 'Sectors cleared', agg: 'total' }, { k: 'done', label: 'Orders carried out', agg: 'total' }],
-    friendlyfire: [{ k: 'hits', label: 'Hits', agg: 'total' }, { k: 'sinks', label: 'Ships sunk', agg: 'total' }, { k: 'streak', label: 'Longest hit streak', agg: 'best' }],
+    fire: [{ k: 'hits', label: 'Hits', agg: 'total' }, { k: 'sinks', label: 'Ships sunk', agg: 'total' }, { k: 'streak', label: 'Longest hit streak', agg: 'best' }],
     frenemy: [{ k: 'snake', label: 'Games as the Snake', agg: 'total' }, { k: 'frenemy', label: 'Games on the Frenemy side', agg: 'total' }, { k: 'good', label: 'Good Vibes plans passed', agg: 'total' }, { k: 'drama', label: 'Drama plans passed', agg: 'total' }],
     tilemates: [{ k: 'tiles', label: 'Tiles played', agg: 'total' }, { k: 'best', label: 'Most tiles in one turn', agg: 'best' }, { k: 'rebuilds', label: 'Table rebuilds', agg: 'total' }],
-    takeover: [{ k: 'captures', label: 'Territories taken', agg: 'total' }, { k: 'knocked', label: 'Empires knocked out', agg: 'total' }, { k: 'most', label: 'Most territories held', agg: 'best' }]
+    takeover: [{ k: 'captures', label: 'Territories taken', agg: 'total' }, { k: 'knocked', label: 'Empires knocked out', agg: 'total' }, { k: 'most', label: 'Most territories held', agg: 'best' }],
+    letters: [{ k: 'points', label: 'Points scored', agg: 'total' }, { k: 'best', label: 'Best single word', agg: 'best' }, { k: 'sweeps', label: 'Clean Sweeps', agg: 'total' }, { k: 'score', label: 'Best final score', agg: 'best' }]
   };
   // Games with nobody winning: their stats are just for fun.
   var FUN = { spill: true, firstsight: true, deepend: true };
-  // How each game's stats id maps to the hub's box (most are the same word).
-  var GAME_OF = {};
+  // How each game's stats id maps to the hub's box (most are the same word). Friendly Fire's server
+  // saves its results as 'fire'.
+  var GAME_OF = { fire: 'friendlyfire' };
 
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
