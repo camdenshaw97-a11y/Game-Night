@@ -234,6 +234,14 @@ window.GAMES = [
     pitch: 'Get your team to say the word on your card without saying any of the five words in its Friend Zone. The other team sees the card too, finger on the buzzer. 311 cards in six packs, two to four teams or one team chasing a high score.',
     players: '4 to 20 in teams, or 2 and up as one team', screen: 'optional', host: 'None. The first player in runs the settings',
     look: { lid: '#17121F', ink: '#FFD23F', trim: '#FF4757', font: 'Bungee', art: 'art/friendzone.svg' }
+  },
+  {
+    id: 'friendcode', name: 'Friend Code',
+    url: 'https://friend-code.onrender.com', tv: '/tv', phone: '/',
+    code: 'AC',
+    pitch: 'Twenty-five name tags on the table, and your friends are hiding in the crowd. Your Codemaker sees who is who and gives one-word clues with a number; your team taps the cards. Find all your friends first, and never tap the Frenemy. Bots can give the clues or guess.',
+    players: '2 to 16 in two teams, bots can fill in', screen: 'optional', host: 'None. The first player in runs the settings',
+    look: { lid: '#1EC8B4', ink: '#14112B', trim: '#FF5A4E', font: 'Bungee', art: 'art/friendcode.svg' }
   }
 ];
 

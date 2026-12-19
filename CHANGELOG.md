@@ -3,6 +3,16 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.27.0 · December 18, 2026
+
+**Friend Code (a new game)**
+- A new box on the shelf: Friend Code, a two-team word game. Each team's Codemaker sees which of
+  25 name tags are their friends and gives one-word clues with a number; the team taps cards on
+  their phones. Strangers end your turn, the Frenemy loses you the game. 430 words in two packs,
+  bot Codemakers and guessers from Rookie to Expert, phones only or with a TV.
+- Room codes start with AC, so "Join a game" finds it. Profiles track friends found, clues given,
+  best clue and Frenemies tapped.
+
 ## 1.26.0 · December 18, 2026
 
 **The Friend Zone (a new game)**
