@@ -3,6 +3,17 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.31.1 · December 19, 2026
+
+**Connecting an email to a profile works from the email link**
+- The sign-in link now says when it is for connecting an email. If it opens somewhere the profile
+  isn't signed in (Safari while Game Night is on the home screen, or a new tab), the hub asks for
+  the profile's name and PIN and then connects the email, instead of losing track.
+- Signing in by email with no profile yet now offers "I already have a profile" (PIN), which
+  connects the email to it.
+- Needs Supabase's Site URL set to https://friendgamenight.onrender.com and
+  https://friendgamenight.onrender.com/** in its Redirect URLs.
+
 ## 1.31.0 · December 18, 2026
 
 **Friend Frenzy (a new game)**

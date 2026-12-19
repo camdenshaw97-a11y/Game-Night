@@ -139,7 +139,7 @@
 
   var dlg = $('players'), body = $('pl-body'), tabs = $('pl-tabs');
   if (!dlg) return;
-  var view = { tab: 'me' }, back = null, pendingAuth = null;
+  var view = { tab: 'me' }, back = null, pendingAuth = null, linked = false;
 
   function badge() {
     var b = $('players-open'); if (!b) return;
@@ -187,7 +187,9 @@
       loading('Loading your stats…');
       return rpc('gn_profile', { p_id: m.profile.id }).then(function (d) {
         if (view.tab !== 'me') return;
-        say(backBox() + playerHtml(d, true) +
+        var ok = linked ? '<p class="plok" role="status">Your email is connected. You can sign in with it on any phone now.</p>' : '';
+        linked = false;
+        say(ok + backBox() + playerHtml(d, true) +
           '<div class="placts">' +
           '<button class="btn" type="button" data-do="edit">Change name, picture or PIN</button>' +
           (m.profile.has_login ? '' : '<button class="btn" type="button" data-do="link">Add email or Google sign-in</button>') +
@@ -200,6 +202,7 @@
         body.querySelector('[data-do="delete"]').onclick = drawDelete;
       }, function (e) { oops(e, drawMe); });
     }
+    if (pendingAuth && pendingAuth.link) return drawLinkSignIn();
     if (pendingAuth && pendingAuth.needs) return drawNewFromLogin();
     drawSignIn(view.mode || 'new');
   }
@@ -354,7 +357,7 @@
       var email = $('pl-email').value.trim();
       if (!/^\S+@\S+\.\S+$/.test(email)) return formErr('Type your email address.');
       busy(f, true); formErr('');
-      fetch(CFG.url + '/auth/v1/otp?redirect_to=' + encodeURIComponent(HUB), {
+      fetch(CFG.url + '/auth/v1/otp?redirect_to=' + encodeURIComponent(HUB + (linking ? '?gnlink=1' : '')), {
         method: 'POST', headers: { 'content-type': 'application/json', apikey: CFG.key },
         body: JSON.stringify({ email: email, create_user: true })
       }).then(function (r) {
@@ -365,7 +368,7 @@
       }).catch(function (e) { busy(f, false); formErr(e.message); });
     };
     var g = $('pl-google');
-    if (g) g.onclick = function () { location.assign(CFG.url + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(HUB)); };
+    if (g) g.onclick = function () { location.assign(CFG.url + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(HUB + (linking ? '?gnlink=1' : ''))); };
     var c = $('pl-cancel'); if (c) c.onclick = function () { try { sessionStorage.removeItem('gn-link'); } catch (e) { /* */ } draw(); };
   }
   function drawLogin(linking) { say(loginForm(linking)); wireLogin(linking); }
@@ -377,11 +380,12 @@
       '<form id="pl-form" class="plform" autocomplete="off">' +
       '<label class="plfield">Name<input id="pl-name" maxlength="16" autocapitalize="words" placeholder="What friends call you"></label>' +
       pictureField(pic) +
-      '<p class="plsmall">Already have a profile with a PIN? Cancel, sign in with the PIN, then pick “Add email or Google sign-in”.</p>' +
       '<p class="plerr" id="pl-err" role="alert"></p>' +
       '<button class="btn main" type="submit">Make my profile</button>' +
+      '<button class="btn" type="button" id="pl-have">I already have a profile</button>' +
       '<button class="btn" type="button" id="pl-cancel">Cancel</button></form>');
     wirePicture(pic);
+    $('pl-have').onclick = function () { pendingAuth.link = true; draw(); };
     $('pl-cancel').onclick = function () { pendingAuth = null; draw(); };
     var f = $('pl-form');
     f.onsubmit = function (ev) {
@@ -393,6 +397,34 @@
         pendingAuth = null; setMe({ token: r.token, profile: r.profile });
         return savePhoto(r.token, pic, r.profile).then(function (p) { setMe({ token: r.token, profile: p }); }, function () { /* add it later */ });
       }).then(function () { draw(); }, function (e) { busy(f, false); formErr(e.message); });
+    };
+  }
+
+  // Back from an email link (or Google) to connect it, in a browser where the profile isn't signed
+  // in (the link opened in Safari while the app is on the home screen, or in another tab):
+  // sign in with the PIN here, then the login gets connected.
+  function drawLinkSignIn() {
+    say('<p class="plnote">Almost done. Sign in to your profile with its PIN, and this email gets connected to it.</p>' +
+      '<form id="pl-form" class="plform" autocomplete="off">' +
+      '<label class="plfield">Name<input id="pl-name" maxlength="16" autocapitalize="words" placeholder="Your profile name"></label>' +
+      pinField('pl-pin', 'PIN') +
+      '<p class="plerr" id="pl-err" role="alert"></p>' +
+      '<button class="btn main" type="submit">Connect my email</button>' +
+      '<button class="btn" type="button" id="pl-cancel">Cancel</button></form>');
+    $('pl-cancel').onclick = function () { pendingAuth = null; draw(); };
+    var f = $('pl-form');
+    f.onsubmit = function (ev) {
+      ev.preventDefault();
+      var name = $('pl-name').value.trim(), pin = $('pl-pin').value.trim();
+      if (!name) return formErr('Type your profile name.');
+      if (!/^[0-9]{4}$/.test(pin)) return formErr('The PIN is 4 numbers.');
+      busy(f, true); formErr('');
+      rpc('gn_login', { p_name: name, p_pin: pin }).then(function (r) {
+        setMe({ token: r.token, profile: r.profile });
+        return rpc('gn_link_auth', { p_token: r.token }, pendingAuth.jwt).then(function (l) {
+          pendingAuth = null; setMe({ token: r.token, profile: l.profile }); linked = true; draw();
+        });
+      }).catch(function (e) { busy(f, false); formErr(e.message); });
     };
   }
 
@@ -628,15 +660,17 @@
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* */ }
     try { back = back || sessionStorage.getItem('gn-back'); } catch (e) { /* */ }
     if (back && !gameAt(back)) back = null;
-    var linking = false;
-    try { linking = sessionStorage.getItem('gn-link') === '1'; sessionStorage.removeItem('gn-link'); } catch (e) { /* */ }
+    var linking = /(^\?|&)gnlink=1/.test(location.search);
+    try { linking = linking || sessionStorage.getItem('gn-link') === '1'; sessionStorage.removeItem('gn-link'); } catch (e) { /* */ }
+    if (location.search) try { history.replaceState(null, '', location.pathname); } catch (e) { /* */ }
     if (q.get('error_description')) { show('me'); oops(new Error(q.get('error_description').replace(/\+/g, ' '))); return true; }
     var jwt = q.get('access_token'), m = me();
     show('me'); loading('Signing you in…');
     if (linking && m) {
-      rpc('gn_link_auth', { p_token: m.token }, jwt).then(function (r) { setMe({ token: m.token, profile: r.profile }); draw(); }, function (e) { oops(e); });
+      rpc('gn_link_auth', { p_token: m.token }, jwt).then(function (r) { setMe({ token: m.token, profile: r.profile }); linked = true; draw(); }, function (e) { oops(e); });
       return true;
     }
+    if (linking) { pendingAuth = { jwt: jwt, link: true }; draw(); return true; }
     rpc('gn_auth_session', {}, jwt).then(function (r) {
       if (r.needs) { pendingAuth = { jwt: jwt, needs: true }; return draw(); }
       setMe({ token: r.token, profile: r.profile }); draw();

@@ -402,3 +402,4 @@ dialog[open] { animation: lift .18s ease-out; }
 .plcmp thead th { vertical-align: bottom; }
 .plcmp thead .plface { width: 2.4rem; height: 2.4rem; margin: 0 auto .3rem; display: grid; }
 .plcmp thead th > span:not(.plface) { display: block; }
+.plok { margin: 0 0 1rem; padding: .75rem 1rem; border-radius: 14px; background: rgba(74,222,128,.14); box-shadow: inset 0 0 0 1.5px var(--go); font-weight: 700; }
