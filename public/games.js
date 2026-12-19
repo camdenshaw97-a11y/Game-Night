@@ -210,6 +210,14 @@ window.GAMES = [
     pitch: 'Each side hides one face from the same board. Ask yes-or-no questions, flip down everyone it can’t be, and be first to guess who the other side is hiding. Seven people packs: drawn party faces, movie stars, music icons, sports legends, history makers, animals, or your own crew.',
     players: '2 to 16, bots can fill a side', screen: 'optional', host: 'None. The first player in runs the settings',
     look: { lid: '#26164A', ink: '#FFD23F', trim: '#FF6B5A', font: 'Lilita One', art: 'art/whosyourfriend.svg' }
+  },
+  {
+    id: 'friendsforlife', name: 'Friends for Life', stats: 'life',
+    url: 'https://friends-for-life.onrender.com', tv: '/tv', phone: '/',
+    code: 'Y',
+    pitch: 'A whole life on one winding road. Spin on your phone, go to college or straight to work, land a career, find your person, buy a home, fill the car with kids and pets, take a gamble and survive a midlife crisis. Whoever retires with the most wins.',
+    players: '2 to 8, bots can fill seats', screen: 'optional', host: 'None. The first player in runs the settings',
+    look: { lid: '#4AA8FF', ink: '#FFF8EC', trim: '#FFC93C', font: 'Bagel Fat One', art: 'art/friendsforlife.svg' }
   }
 ];
 

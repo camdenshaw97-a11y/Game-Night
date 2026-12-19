@@ -3,6 +3,16 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.23.0 · December 18, 2026
+
+**Friends for Life (game twenty-seven)**
+- A new box on the shelf: Friends for Life, a whole life on one winding road for 2 to 8. Spin on
+  your phone, go to college or straight to work, pick a career, find your person, buy a home, add
+  kids and pets, take gambles, survive a midlife crisis and retire. Whoever retires with the most
+  wins. Quick, Classic or Epic roads; phones only or with a TV; bots from Rookie to Expert.
+- Room codes start with Y, so "Join a game" finds it. Profiles track best net worth, Life
+  Moments, family members and Paydays.
+
 ## 1.22.0 · December 18, 2026
 
 **Who’s Your Friend? (game twenty-six)**

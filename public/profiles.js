@@ -48,7 +48,8 @@
     takeover: [{ k: 'captures', label: 'Territories taken', agg: 'total' }, { k: 'knocked', label: 'Empires knocked out', agg: 'total' }, { k: 'most', label: 'Most territories held', agg: 'best' }],
     letters: [{ k: 'points', label: 'Points scored', agg: 'total' }, { k: 'best', label: 'Best single word', agg: 'best' }, { k: 'sweeps', label: 'Clean Sweeps', agg: 'total' }, { k: 'score', label: 'Best final score', agg: 'best' }],
     fiveofafriend: [{ k: 'total', label: 'Best score', agg: 'best' }, { k: 'fives', label: 'Five of a Friends rolled', agg: 'total' }, { k: 'bonus', label: 'Top-half bonuses', agg: 'total' }, { k: 'best', label: 'Best single turn', agg: 'best' }],
-    whosyourfriend: [{ k: 'right', label: 'People guessed right', agg: 'total' }, { k: 'questions', label: 'Questions asked', agg: 'total' }, { k: 'rounds', label: 'Rounds won', agg: 'total' }]
+    whosyourfriend: [{ k: 'right', label: 'People guessed right', agg: 'total' }, { k: 'questions', label: 'Questions asked', agg: 'total' }, { k: 'rounds', label: 'Rounds won', agg: 'total' }],
+    life: [{ k: 'worth', label: 'Best net worth', agg: 'best', fmt: 'money' }, { k: 'moments', label: 'Life Moments', agg: 'total' }, { k: 'family', label: 'Family members', agg: 'total' }, { k: 'paydays', label: 'Paydays', agg: 'total' }]
   };
   // Games with nobody winning: their stats are just for fun.
   var FUN = { spill: true, firstsight: true, deepend: true };
@@ -469,7 +470,7 @@
     var recent = (d.recent || []).length ? '<h4 class="plh4">Recent games</h4><ul class="plrecent">' + d.recent.map(function (r) {
       var res = r.won === true ? '<b class="win">Won</b>' : r.won === false ? '<b class="loss">Lost</b>' : '<b>Played</b>';
       var withWho = (r.with || []).map(function (w) { return '<button type="button" class="plname" data-p="' + esc(w.id) + '">' + esc(w.emoji + ' ' + w.name) + '</button>'; }).join(' ');
-      return '<li>' + res + '<span>' + esc(gameName(r.game)) + (r.score != null && !FUN[r.game] ? ' · ' + esc(fmt(r.score, r.game === 'jeopardy' || r.game === 'wheel' || r.game === 'monopoly' ? 'money' : '')) : '') +
+      return '<li>' + res + '<span>' + esc(gameName(r.game)) + (r.score != null && !FUN[r.game] ? ' · ' + esc(fmt(r.score, r.game === 'jeopardy' || r.game === 'wheel' || r.game === 'monopoly' || r.game === 'life' ? 'money' : '')) : '') +
         (r.bots ? ' · with bots' : '') + '</span>' + (withWho ? '<span class="plwith">with ' + withWho + '</span>' : '') + '<time>' + esc(ago(r.at)) + '</time></li>';
     }).join('') + '</ul>' : '';
     return head + big + cmp + '<h4 class="plh4">By game</h4>' + statCards(d.games) + recent;
