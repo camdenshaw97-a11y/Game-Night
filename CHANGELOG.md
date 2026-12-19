@@ -3,6 +3,16 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.25.0 · December 18, 2026
+
+**Friendly Scramble (game twenty-eight)**
+- A new box on the shelf: Friendly Scramble, a word grid race for 1 to 16. Shake the letter
+  cubes, then everyone traces words on their own phone before the sand runs out. Longer words
+  score more; words a friend also found get crossed out. Classic 4×4, Big 5×5 or Huge 6×6 grids,
+  1 to 10 rounds, phones only or with a TV, bots from Rookie to Expert.
+- Room codes start with AB, so "Join a game" finds it. Profiles track points, words found, longest
+  word and best round.
+
 ## 1.24.0 · December 18, 2026
 
 **Room codes for the next games**

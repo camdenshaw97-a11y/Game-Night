@@ -15,7 +15,7 @@
             that way). The "Join a game" button reads a code's first letter to know which game to
             wake. Each game needs its own letter.
    look     lid = box colour · ink = lettering · trim = the thin frame and accents
-            font = one of the fonts in fonts/ (Anton, Cinzel, Lilita One, Germania One, Fraunces, Righteous, Shrikhand, Bagel Fat One, Bungee, DM Serif Display, Abril Fatface, Bowlby One, Alfa Slab One) or leave out
+            font = one of the fonts in fonts/ (Anton, Cinzel, Lilita One, Germania One, Fraunces, Righteous, Shrikhand, Bagel Fat One, Bungee, DM Serif Display, Abril Fatface, Bowlby One, Alfa Slab One, Fredoka) or leave out
             art = picture on the lid, a file in art/ (leave out and the box shows the first letter) */
 
 window.GAMES = [
@@ -218,6 +218,14 @@ window.GAMES = [
     pitch: 'A whole life on one winding road. Spin on your phone, go to college or straight to work, land a career, find your person, buy a home, fill the car with kids and pets, take a gamble and survive a midlife crisis. Whoever retires with the most wins.',
     players: '2 to 8, bots can fill seats', screen: 'optional', host: 'None. The first player in runs the settings',
     look: { lid: '#4AA8FF', ink: '#FFF8EC', trim: '#FFC93C', font: 'Bagel Fat One', art: 'art/friendsforlife.svg' }
+  },
+  {
+    id: 'scramble', name: 'Friendly Scramble',
+    url: 'https://friendly-scramble.onrender.com', tv: '/tv', phone: '/',
+    code: 'AB',
+    pitch: 'Shake a grid of letter cubes and race the sand timer: drag through touching letters on your phone to spell words. Longer words score more, and any word a friend also found gets crossed out, so hunt for the ones only you can see. Bots from Rookie to Expert can play too.',
+    players: '1 to 16, bots can play', screen: 'optional', host: 'None. The first player in runs the settings',
+    look: { lid: '#0F3B3C', ink: '#FFF7E8', trim: '#FF7A45', font: 'Fredoka', art: 'art/scramble.svg' }
   }
 ];
 
