@@ -47,7 +47,8 @@
     tilemates: [{ k: 'tiles', label: 'Tiles played', agg: 'total' }, { k: 'best', label: 'Most tiles in one turn', agg: 'best' }, { k: 'rebuilds', label: 'Table rebuilds', agg: 'total' }],
     takeover: [{ k: 'captures', label: 'Territories taken', agg: 'total' }, { k: 'knocked', label: 'Empires knocked out', agg: 'total' }, { k: 'most', label: 'Most territories held', agg: 'best' }],
     letters: [{ k: 'points', label: 'Points scored', agg: 'total' }, { k: 'best', label: 'Best single word', agg: 'best' }, { k: 'sweeps', label: 'Clean Sweeps', agg: 'total' }, { k: 'score', label: 'Best final score', agg: 'best' }],
-    fiveofafriend: [{ k: 'total', label: 'Best score', agg: 'best' }, { k: 'fives', label: 'Five of a Friends rolled', agg: 'total' }, { k: 'bonus', label: 'Top-half bonuses', agg: 'total' }, { k: 'best', label: 'Best single turn', agg: 'best' }]
+    fiveofafriend: [{ k: 'total', label: 'Best score', agg: 'best' }, { k: 'fives', label: 'Five of a Friends rolled', agg: 'total' }, { k: 'bonus', label: 'Top-half bonuses', agg: 'total' }, { k: 'best', label: 'Best single turn', agg: 'best' }],
+    whosyourfriend: [{ k: 'right', label: 'People guessed right', agg: 'total' }, { k: 'questions', label: 'Questions asked', agg: 'total' }, { k: 'rounds', label: 'Rounds won', agg: 'total' }]
   };
   // Games with nobody winning: their stats are just for fun.
   var FUN = { spill: true, firstsight: true, deepend: true };

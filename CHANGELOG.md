@@ -3,6 +3,17 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.22.0 · December 18, 2026
+
+**Who’s Your Friend? (game twenty-six)**
+- A new box on the shelf: Who’s Your Friend?, a face-guessing game for 2 to 16. Two sides each
+  hide one person from the same board, ask yes-or-no questions, flip faces down and race to guess
+  who the other side is hiding. Seven people packs: The Party Crowd, Movie & TV Stars, Music
+  Icons, Sports Legends, History Makers, Creature Feature, and Our Crew (your own names). Phones
+  only or with a TV; bots from Rookie to Expert can take a side.
+- Room codes start with U, so "Join a game" finds it. Profiles track people guessed right,
+  questions asked and rounds won.
+
 ## 1.21.0 · December 18, 2026
 
 **Five of a Friend (game twenty-five)**

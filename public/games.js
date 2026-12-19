@@ -202,6 +202,14 @@ window.GAMES = [
     pitch: 'Roll five dice up to three times, keep the ones you like, and fill a 13-box scorecard: runs, full houses, three and four alike, and the big one, all five the same. Take turns or all roll at once; bots from Rookie to Expert can sit in.',
     players: '1 to 12, bots can sit in', screen: 'optional', host: 'None. The first player in runs the settings',
     look: { lid: '#0C3B36', ink: '#FFC23D', trim: '#E8384F', font: 'Bagel Fat One', art: 'art/fiveofafriend.svg' }
+  },
+  {
+    id: 'whosyourfriend', name: 'Who’s Your Friend?',
+    url: 'https://whos-your-friend.onrender.com', tv: '/tv', phone: '/',
+    code: 'U',
+    pitch: 'Each side hides one face from the same board. Ask yes-or-no questions, flip down everyone it can’t be, and be first to guess who the other side is hiding. Seven people packs: drawn party faces, movie stars, music icons, sports legends, history makers, animals, or your own crew.',
+    players: '2 to 16, bots can fill a side', screen: 'optional', host: 'None. The first player in runs the settings',
+    look: { lid: '#26164A', ink: '#FFD23F', trim: '#FF6B5A', font: 'Lilita One', art: 'art/whosyourfriend.svg' }
   }
 ];
 
