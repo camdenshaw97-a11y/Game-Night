@@ -3,6 +3,15 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.32.0 · December 19, 2026
+
+**Gingerbread Showdown (a new game)**
+- A new box on the shelf: Gingerbread Showdown, secret phone voting for a gingerbread house
+  contest. The host names the categories on the night, builders add their house (solo or as a
+  team) with a photo, nobody can vote for their own house (a switch), and the TV reveals each
+  winner with a drumroll. Ties, an optional judge's pick, and a winners screen at the end.
+- Room codes start with AG, so "Join a game" finds it.
+
 ## 1.31.1 · December 19, 2026
 
 **Connecting an email to a profile works from the email link**

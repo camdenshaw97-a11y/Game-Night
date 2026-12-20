@@ -274,6 +274,14 @@ window.GAMES = [
     pitch: 'The party board game. Hop around a tropical island on the TV grabbing coins, dodging whoops spaces and racing to buy the crown, then everyone plays a quick minigame on their phones after every round. Ten minigames, five sneaky items, a piggy bank, a Final Frenzy and bonus crowns at the end. Bots from Rookie to Expert.',
     players: '2 to 8, bots can fill seats', screen: 'optional', host: 'None. The first player in runs the settings',
     look: { lid: '#2A1658', ink: '#FFC83D', trim: '#FF4D8D', font: 'Luckiest Guy', art: 'art/friendfrenzy.svg' }
+  },
+  {
+    id: 'gingerbread', name: 'Gingerbread Showdown',
+    url: 'https://gingerbread-showdown.onrender.com', tv: '/tv', phone: '/',
+    code: 'AG',
+    pitch: 'Secret phone voting for a gingerbread house contest. The host names the categories on the night, builders snap a photo of their house (solo or as a couple), nobody can vote for their own, and the TV reveals each winner with a drumroll. Ties, a judge’s pick and a winners screen for the group photo.',
+    players: 'Any number. Builders and voters', screen: 'optional', host: 'The first phone in names the categories',
+    look: { lid: '#3A1E0E', ink: '#FFF8EE', trim: '#E23B3B', font: 'Luckiest Guy', art: 'art/gingerbread.svg' }
   }
 ];
 
