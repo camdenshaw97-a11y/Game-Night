@@ -282,6 +282,14 @@ window.GAMES = [
     pitch: 'Secret phone voting for a gingerbread house contest. The host names the categories on the night, builders snap a photo of their house (solo or as a couple), nobody can vote for their own, and the TV reveals each winner with a drumroll. Ties, a judge’s pick and a winners screen for the group photo.',
     players: 'Any number. Builders and voters', screen: 'optional', host: 'The first phone in names the categories',
     look: { lid: '#3A1E0E', ink: '#FFF8EE', trim: '#E23B3B', font: 'Luckiest Guy', art: 'art/gingerbread.svg' }
+  },
+  {
+    id: 'friendentity', name: 'Friendentity Crisis',
+    url: 'https://friendentity-crisis.onrender.com', tv: '/tv', phone: '/',
+    code: 'AF',
+    pitch: 'Everyone gets a secret identity, and everyone can see it but you. Ask yes or no questions until you work out who you are, taking turns or as a free-for-all. Athletes, actors, singers, comedians, politicians and cartoons, three rated R packs that start switched off, and names of your own.',
+    players: '2 to 20', screen: 'optional', host: 'None. The first player in runs the settings',
+    look: { lid: '#0F3B3D', ink: '#FFFDF6', trim: '#E5383B', font: 'Permanent Marker', art: 'art/friendentity.svg' }
   }
 ];
 

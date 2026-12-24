@@ -3,6 +3,15 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.33.0 · December 23, 2026
+
+**Friendentity Crisis (a new game)**
+- A new box on the shelf: Friendentity Crisis, the who-am-I guessing game. Every phone shows who
+  everyone else is, never who you are. Take turns asking yes or no questions or play it as a
+  free-for-all, 1 to 15 rounds, 11 card packs (three rated R, off by default) plus your own names.
+- Room codes start with AF, so "Join a game" finds it. Profiles track identities figured out and
+  how often you were first.
+
 ## 1.32.0 · December 19, 2026
 
 **Gingerbread Showdown (a new game)**
