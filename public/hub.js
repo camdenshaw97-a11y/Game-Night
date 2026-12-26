@@ -11,7 +11,13 @@
 (function () {
   'use strict';
 
-  var VERSION = '1.33.0';
+  // A game on "Show it on a TV" runs inside this page (see "a phone as the TV" below). When it goes
+  // back to Game Night, that would open the hub inside the hub: open it properly instead.
+  if (window.self !== window.top) {
+    try { if (window.top.document.getElementById('cast')) { window.top.location.replace('./'); return; } } catch (e) { /* framed by someone else */ }
+  }
+
+  var VERSION = '1.34.0';
   var GAMES = window.GAMES || [];
 
   var TRY_MS = 25000;        // how long one knock on the door may take before knocking again
@@ -31,6 +37,22 @@
     var coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
     return !!coarse && Math.min(window.innerWidth, screen.width || 9999) < 820;
   })();
+
+  var ua = navigator.userAgent || '';
+  var isIOS = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  var isAndroid = /Android/i.test(ua);
+  var installed = function () {
+    return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  };
+  // How to put Game Night on the home screen, by phone.
+  var STEPS = {
+    ios: ['Tap the <strong>Share</strong> button (the square with an arrow). On newer iPhones it is in the <strong>•••</strong> menu by the address bar.',
+          'Scroll down and tap <strong>Add to Home Screen</strong>.',
+          'Tap <strong>Add</strong>. If you see <strong>Open as Web App</strong>, leave it on.'],
+    android: ['Tap the browser menu: the <strong>⋮</strong> at the top right.',
+              'Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.',
+              'Tap <strong>Install</strong>.']
+  };
 
   /* ---------------------------------------------------------------- shelf */
 
@@ -141,16 +163,16 @@
     var main = $('act-main'), other = $('act-other'), hint = $('act-hint');
     if (isPhone) {
       main.textContent = g.screen === 'optional' ? 'Play on this phone' : 'Join on this phone';
-      other.textContent = 'Open the big-screen page here';
+      other.textContent = 'Show it on a TV';
       main.onclick = function () { choose(phone); };
-      other.onclick = function () { choose(tv); };
+      other.onclick = function () { tvStep('which'); };
       hint.textContent = g.screen === 'optional'
         ? 'No TV needed. Start a room here and share the code.'
-        : 'Someone opens the game on the TV first. That is where the room code comes from.';
+        : 'The TV comes first: tap Show it on a TV. That is where the room code comes from.';
     } else {
       main.textContent = 'Put it on this screen';
       other.textContent = 'Join as a player on this device';
-      main.onclick = function () { choose(tv); };
+      main.onclick = function () { if (walk() === 'off') choose(tvPage(g)); else tvStep('computer'); };
       other.onclick = function () { choose(phone); };
       hint.textContent = g.screen === 'optional'
         ? 'A TV is optional for this one. Any phone can start a room on its own.'
@@ -163,6 +185,150 @@
     if (!dlg.open) dlg.showModal();
     try { history.replaceState(null, '', '#' + g.id); } catch (e) {}
   }
+
+  /* --------------------------------------------- getting it onto the TV */
+
+  // The part people get stuck on without someone there to help: which device shows the game, and how
+  // its picture gets onto the TV. A computer asks one question before it opens the game. A phone asks
+  // what will show the game, and can be the TV screen itself. Once the game is open, its own
+  // walkthrough (guide.js in every game) takes over: who scans first, who hosts, when to start.
+  // "Walk me through setup every time" is remembered, and goes along to the game as ?guide=.
+  var walk = function () { try { return localStorage.getItem('gn-walk'); } catch (e) { return null; } };   // 'on', 'off', or null (never touched, so on)
+  var setWalk = function (v) { try { localStorage.setItem('gn-walk', v); } catch (e) { /* private mode */ } };
+  function tvPage(g) {
+    var w = walk();
+    return g.url + (g.tv || '/tv') + (w ? '?guide=' + (w === 'off' ? 0 : 1) : '');
+  }
+
+  var isMac = /Macintosh/.test(ua) && !isIOS, isWin = /Windows/.test(ua);
+  var MIRROR = {
+    ios: ['Put this phone on the <strong>same Wi-Fi</strong> as the TV.',
+          'Swipe down from the <strong>top right corner</strong> of the screen.',
+          'Tap <strong>Screen Mirroring</strong> (two overlapping rectangles) and pick your TV. If the TV shows a code, type it in here.',
+          'In that same menu, make sure <strong>rotation lock</strong> (a lock with an arrow around it) is off.',
+          'Come back to this page.'],
+    android: ['Put this phone on the <strong>same Wi-Fi</strong> as the TV.',
+              'Swipe down from the top of the screen <strong>twice</strong>.',
+              'Tap <strong>Cast</strong> or <strong>Screen Cast</strong> (on a Samsung it is <strong>Smart View</strong>) and pick your TV.',
+              'If it asks what to share, pick the <strong>whole screen</strong>. Then come back to this page.']
+  };
+  var CABLE = '<strong>With a cable (the surest way):</strong> plug an HDMI cable into the computer and the TV. Then press <strong>Input</strong> or <strong>Source</strong> on the TV remote until you see this computer.';
+  var AIR = {
+    mac: '<strong>Without a cable:</strong> click <strong>Control Center</strong> (two switches, top right of the screen), then <strong>Screen Mirroring</strong>, then your TV. Both need the same Wi-Fi.',
+    win: '<strong>Without a cable:</strong> hold the <strong>Windows key</strong> and press <strong>K</strong>, then pick your TV.',
+    chrome: '<strong>Without a cable:</strong> look for <strong>Cast</strong> in the computer’s quick settings or the browser’s <strong>⋮</strong> menu, and pick your TV.'
+  };
+
+  function tvStep(name) {
+    if (!open) return;
+    var g = open.game, title = esc(g.box || g.name);
+    var V = {
+      // on a phone
+      which: { head: 'What will show the game on the TV?', acts: [
+        ['A laptop or computer', 'main', function () { tvStep('laptop'); }],
+        ['This phone', '', function () { tvStep(isIOS && !installed() ? 'app' : 'mirror'); }],
+        ['Back', 'quiet', function () { show('info'); }]],
+        note: 'A computer is the easiest. A phone works too, but the phone on the TV <strong>can’t also play or host</strong>, so use a spare one.' },
+      laptop: { head: 'On the computer', steps: [
+        'Open <strong>friendgamenight.onrender.com</strong> there.',
+        'Click <strong>' + title + '</strong>, then <strong>Put it on this screen</strong>. It helps you get the picture onto the TV.',
+        'When the TV shows a square code, point <strong>this phone’s camera</strong> at it. Now you’re in.'],
+        acts: [['Back', '', function () { tvStep('which'); }]] },
+      app: { head: 'First, lose the Safari bar', note: 'Safari never hides its address bar. Game Night on your home screen doesn’t have one, so the game fills the whole TV. You only do this once.',
+        steps: STEPS.ios.concat('Open <strong>Game Night</strong> from your home screen, pick <strong>' + title + '</strong>, and tap <strong>Show it on a TV</strong> again.'),
+        acts: [['Carry on with the bar showing', '', function () { tvStep('mirror'); }], ['Back', 'quiet', function () { tvStep('which'); }]] },
+      mirror: { head: 'Put this phone on the TV', steps: isIOS ? MIRROR.ios : MIRROR.android,
+        after: '<strong>TV not in the list?</strong> It may not do this without a cable. Use a computer with an HDMI cable, or an HDMI adapter for this phone.',
+        acts: [['The TV shows this phone', 'main', function () { cast(g); }], ['Back', 'quiet', function () { tvStep('which'); }]] },
+      // on a computer
+      computer: { head: 'Is this computer on the TV?', note: 'You should be able to see this page on the TV right now.', acts: [
+        ['Yes, it’s on the TV', 'main', function () { choose(tvPage(g)); }],
+        ['Not yet, show me how', '', function () { tvStep('plug'); }],
+        ['Back', 'quiet', function () { show('info'); }]] },
+      plug: { head: 'Put this computer on the TV', bullets: true, steps: [CABLE, isMac ? AIR.mac : isWin ? AIR.win : AIR.chrome],
+        acts: [['It’s on the TV now', 'main', function () { choose(tvPage(g)); }], ['Back', 'quiet', function () { tvStep('computer'); }]] }
+    }[name];
+    $('tv-head').textContent = V.head;
+    $('tv-note').innerHTML = V.note || ''; $('tv-note').hidden = !V.note;
+    var list = V.bullets ? 'ul' : 'ol';
+    $('tv-steps').hidden = !V.steps;
+    $('tv-steps').innerHTML = V.steps ? '<' + list + '>' + V.steps.map(function (t) { return '<li><span>' + t + '</span></li>'; }).join('') + '</' + list + '>' + (V.after ? '<p class="hint">' + V.after + '</p>' : '') : '';
+    var acts = $('tv-acts'); acts.innerHTML = '';
+    V.acts.forEach(function (a) {
+      var b = make('button', 'btn ' + a[1], a[0]); b.type = 'button';
+      b.addEventListener('click', a[2]); acts.appendChild(b);
+    });
+    $('tv-walk').hidden = isPhone;
+    $('tv-walk-on').checked = walk() !== 'off';
+    show('tv');
+    dlg.scrollTop = 0;
+    $('tv-head').focus({ preventScroll: true });
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  $('tv-walk-on').addEventListener('change', function () { setWalk(this.checked ? 'on' : 'off'); });
+
+  /* ------------------------------------------------- a phone as the TV */
+
+  // The game's TV page, filling this phone. It runs inside this page rather than being opened, because
+  // on an iPhone only the home-screen app has no address bar, and leaving the app's own address brings
+  // the bar back. The page is laid out at a TV's size and shrunk to fit, so it looks like it does on a TV.
+  var showing = null;          // { game, since, stop, tick }
+  var castBox = $('cast'), frame = $('cast-frame'), wake = null;
+  function fitCast() {
+    if (!showing) return;
+    var cs = getComputedStyle(castBox), w = castBox.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h = castBox.clientHeight;
+    var upright = h > w, k = h / 720;
+    frame.style.width = Math.round(w / k) + 'px'; frame.style.height = '720px';
+    frame.style.transform = 'scale(' + k + ')';
+    $('cast-turn').hidden = !upright;
+    frame.style.visibility = upright ? 'hidden' : '';
+  }
+  function stayAwake() {
+    if (!showing || document.hidden || !navigator.wakeLock) return;
+    navigator.wakeLock.request('screen').then(function (l) { if (showing) wake = l; else l.release(); }).catch(function () { /* low battery */ });
+  }
+  function drawCast() {
+    if (!showing) return;
+    var g = showing.game, waited = Date.now() - showing.since;
+    $('cast-head').textContent = showing.stuck ? (g.box || g.name) + ' isn’t answering. Turn the phone upright to stop, then try again.' : 'Setting up ' + (g.box || g.name);
+    $('cast-bar').style.width = Math.min(94, 4 + 90 * waited / EXPECT_MS) + '%';
+  }
+  function cast(g) {
+    dlg.close();
+    showing = { game: g, since: Date.now(), stop: null, tick: setInterval(drawCast, 500), stuck: false };
+    var mine = showing;
+    castBox.hidden = false; $('cast-wait').hidden = false;
+    document.documentElement.classList.add('casting');
+    // Android can fill the screen and turn itself sideways. An iPhone can't, and doesn't need to in the app.
+    if (!isIOS && document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().then(function () { return screen.orientation.lock('landscape'); }).catch(function () { /* turn it by hand */ });
+    }
+    try { history.replaceState(null, '', '#tv-' + g.id); } catch (e) {}
+    fitCast(); drawCast(); stayAwake();
+    mine.stop = knock(g, function (state) {
+      if (showing !== mine) return;
+      if (state === 'stuck') { mine.stuck = true; drawCast(); }
+      if (state !== 'ready') return;
+      clearInterval(mine.tick);
+      frame.onload = function () { $('cast-wait').hidden = true; };
+      frame.src = withProfile(g.url + (g.tv || '/tv') + '?guide=1');
+    });
+  }
+  function stopCast() {
+    if (!showing) return;
+    if (showing.stop) showing.stop();
+    clearInterval(showing.tick);
+    showing = null;
+    frame.onload = null; frame.removeAttribute('src');
+    if (wake) { wake.release().catch(function () {}); wake = null; }
+    castBox.hidden = true;
+    document.documentElement.classList.remove('casting');
+    if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  }
+  $('cast-stop').addEventListener('click', stopCast);
+  window.addEventListener('resize', fitCast);
+  document.addEventListener('visibilitychange', stayAwake);
 
   function onState(state) {
     if (!open) return;
@@ -177,6 +343,7 @@
   function show(view) {
     $('view-info').hidden = view !== 'info';
     $('view-wait').hidden = view !== 'wait';
+    $('view-tv').hidden = view !== 'tv';
   }
 
   // A button was pressed: go now if the game is up, otherwise wait on the waiting screen.
@@ -228,6 +395,7 @@
 
   dlg.addEventListener('close', function () {
     closeOut();
+    if (showing) return;      // closed to show the game on the TV: the address stays …/#tv-clue
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   });
   dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });   // tap outside the box
@@ -236,11 +404,14 @@
   // is no stale "Setting up…" screen and the game is checked again.
   window.addEventListener('pageshow', function (e) { if (e.persisted && open) openBox(open.game); });
 
-  // …/#clue opens that box straight away.
+  // …/#clue opens that box straight away, and …/#tv-clue goes on to getting it onto the TV.
   function fromHash() {
-    var id = (location.hash || '').slice(1).toLowerCase();
+    var id = (location.hash || '').slice(1).toLowerCase(), toTv = id.indexOf('tv-') === 0;
+    if (toTv) id = id.slice(3);
     var g = id && GAMES.filter(function (x) { return x.id === id; })[0];
+    if (g && showing) stopCast();
     if (g && !(open && open.game === g)) openBox(g);
+    if (g && toTv) tvStep(!isPhone ? 'computer' : isIOS && !installed() ? 'app' : 'mirror');
   }
   // (Waits for the page to finish loading first: a knock started earlier would keep the browser's
   // loading spinner going for as long as the game takes to wake.)
@@ -429,23 +600,8 @@
 
   var shareDlg = $('share');
   if (shareDlg) {
-    var ua = navigator.userAgent || '';
-    var isIOS = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-    var isAndroid = /Android/i.test(ua);
     var onPhone = isPhone || isIOS || isAndroid;
-    var installed = function () {
-      return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-    };
     var askInstall = null;    // Android/Chrome's own "install this app" prompt, kept for the Install button
-
-    var STEPS = {
-      ios: ['Tap the <strong>Share</strong> button (the square with an arrow). On newer iPhones it is in the <strong>•••</strong> menu by the address bar.',
-            'Scroll down and tap <strong>Add to Home Screen</strong>.',
-            'Tap <strong>Add</strong>. If you see <strong>Open as Web App</strong>, leave it on.'],
-      android: ['Tap the browser menu: the <strong>⋮</strong> at the top right.',
-                'Tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.',
-                'Tap <strong>Install</strong>.']
-    };
 
     var drawShare = function () {
       var home = installed(), btn = $('share-open');

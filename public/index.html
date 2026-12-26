@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="Game Night">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=1.33.0">
+<link rel="stylesheet" href="style.css?v=1.34.0">
 </head>
 <body>
 
@@ -80,7 +80,7 @@
   <section class="how" aria-labelledby="how-h">
     <h2 id="how-h">How a night works</h2>
     <ol>
-      <li><span><strong>Open this page on the computer plugged into the TV</strong> and pick a game.</span></li>
+      <li><span><strong>Open this page on the computer plugged into the TV</strong> and pick a game. No computer? Pick it on a spare phone and tap Show it on a TV.</span></li>
       <li><span><strong>The TV shows a QR code</strong> and a four-letter room code.</span></li>
       <li><span><strong>Everyone scans it with their phone,</strong> or opens this page and taps Join a game. No app, no account.</span></li>
     </ol>
@@ -116,6 +116,14 @@
     <p class="hint" id="act-hint"></p>
   </div>
 
+  <div class="inside" id="view-tv" hidden>
+    <h3 class="tvhead" id="tv-head" tabindex="-1"></h3>
+    <p class="tvnote" id="tv-note"></p>
+    <div class="steps" id="tv-steps"></div>
+    <div class="acts" id="tv-acts"></div>
+    <label class="tvwalk" id="tv-walk" hidden><input type="checkbox" id="tv-walk-on"> <span>Walk me through setup every time</span></label>
+  </div>
+
   <div class="inside" id="view-wait" hidden>
     <p class="waithead" id="wait-head" role="status"></p>
     <div class="bar" aria-hidden="true"><i id="wait-bar"></i></div>
@@ -126,6 +134,16 @@
     </div>
   </div>
 </dialog>
+
+<div id="cast" hidden>
+  <iframe id="cast-frame" title="The game’s TV screen" allow="autoplay; fullscreen; screen-wake-lock"></iframe>
+  <div class="castmsg" id="cast-wait"><p class="waithead" id="cast-head" role="status"></p><div class="bar" aria-hidden="true"><i id="cast-bar"></i></div></div>
+  <div class="castmsg" id="cast-turn">
+    <p class="waithead">Turn this phone sideways</p>
+    <p class="waitnote">Nothing happens? Your phone’s rotation lock is on. Open the same menu you used for the TV and switch it off.</p>
+    <button class="btn" id="cast-stop" type="button">Stop showing the game</button>
+  </div>
+</div>
 
 <dialog id="join" aria-labelledby="join-h">
   <div class="inside">
@@ -208,9 +226,9 @@
   </div>
 </dialog>
 
-<script src="games.js?v=1.33.0"></script>
-<script src="hub.js?v=1.33.0"></script>
-<script src="profiles-config.js?v=1.33.0"></script>
-<script src="profiles.js?v=1.33.0"></script>
+<script src="games.js?v=1.34.0"></script>
+<script src="hub.js?v=1.34.0"></script>
+<script src="profiles-config.js?v=1.34.0"></script>
+<script src="profiles.js?v=1.34.0"></script>
 </body>
 </html>
