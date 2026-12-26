@@ -189,6 +189,31 @@ dialog[open] { animation: lift .18s ease-out; }
 .bar i { display: block; height: 100%; width: 4%; border-radius: 99px; background: var(--gold); transition: width .4s linear; }
 .waitnote { margin: 0 0 1.5rem; color: var(--soft); }
 
+/* ------------------------------------------- getting it onto the TV */
+.tvhead { margin: 0 0 .8rem; font: 400 2rem/1.1 var(--display); letter-spacing: .02em; text-transform: uppercase; text-wrap: balance; outline: 0; }
+.tvnote { margin: 0 0 1.4rem; color: var(--soft); line-height: 1.45; }
+.tvnote[hidden] { display: none; }
+.tvnote strong { color: var(--text); }
+#tv-steps { margin: 0 0 1.5rem; padding: 0; border: 0; }
+#tv-steps ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 1.1rem; }
+#tv-steps ul li { display: block; }
+#tv-steps ul li::before { content: none; }
+.btn.quiet { min-height: 2.9rem; border-color: transparent; }
+.tvwalk { display: flex; align-items: center; gap: .7rem; min-height: 44px; margin-top: .9rem; color: var(--soft); cursor: pointer; }
+.tvwalk[hidden] { display: none; }
+.tvwalk input { width: 1.35rem; height: 1.35rem; accent-color: var(--gold); margin: 0; flex: none; }
+
+/* a phone as the TV: the game's TV page fills the screen, clear of the phone's camera notch */
+.casting, .casting body { overflow: hidden; }
+#cast { position: fixed; inset: 0; z-index: 50; background: #000; overflow: hidden; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+#cast[hidden], .castmsg[hidden] { display: none; }
+#cast-frame { display: block; border: 0; transform-origin: 0 0; background: #000; }
+.castmsg { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; padding: 2rem; text-align: center; background: var(--ground); }
+.castmsg .waithead { max-width: 24ch; }
+.castmsg .waitnote { max-width: 34ch; }
+.castmsg .bar { width: min(26rem, 100%); }
+.castmsg .btn { max-width: 22rem; }
+
 /* ------------------------------------------------------------ PIN pad */
 #pin { width: min(24rem, calc(100vw - 1.5rem)); text-align: center; }
 .pinlock { font-size: 2.6rem; margin-top: .25rem; }

@@ -3,6 +3,24 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.34.0 · December 26, 2026
+
+**A walkthrough for getting a game onto the TV**
+- On a computer, "Put it on this screen" now asks if the computer is on the TV. "Not yet, show me how"
+  explains the HDMI cable and the no-cable way for a Mac, Windows or a Chromebook. "Walk me through
+  setup every time" can be switched off, and then it opens straight away like before.
+- On a phone, "Open the big-screen page here" is now "Show it on a TV". It asks what will show the game:
+  a computer (easiest) or this phone, and says that the phone on the TV can't also play or host.
+
+**A phone as the TV, without the Safari bar**
+- An iPhone never hides Safari's address bar on a web page. Game Night on the home screen has no bar, so
+  the hub now shows the game's TV page inside itself, filling the phone, laid out at a TV's size. The
+  steps cover adding it to the home screen (once), screen mirroring, and rotation lock.
+- Android fills the screen and turns itself sideways where the browser allows it.
+- .../#tv-feud (any game's id) opens those steps. The games link there when their TV page is opened on a phone.
+
+Every game got its own walkthrough the same day (guide.js): who scans first, who hosts, when to start.
+
 ## 1.33.0 · December 23, 2026
 
 **Friendentity Crisis (a new game)**
