@@ -17,7 +17,7 @@
     try { if (window.top.document.getElementById('cast')) { window.top.location.replace('./'); return; } } catch (e) { /* framed by someone else */ }
   }
 
-  var VERSION = '1.34.0';
+  var VERSION = '1.35.0';
   var GAMES = window.GAMES || [];
 
   var TRY_MS = 25000;        // how long one knock on the door may take before knocking again

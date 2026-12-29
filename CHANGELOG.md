@@ -3,6 +3,18 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.35.0 · December 28, 2026
+
+**Forgot your PIN?**
+- The profile sign-in has a "Forgot your PIN?" button. It sends a code to the email (or phone number) on
+  the profile, and the right code lets you pick a new PIN. That also ends the 15-minute wrong-PIN lock.
+- A profile with only a PIN now shows a reminder to add an email or phone, since there is no other way to
+  check who is asking. Nobody else can see it.
+- Signing in or connecting by email now uses a code you type instead of a link, so it works in the
+  home-screen app, and it is still waiting for you if the phone restarts the app while you read the message.
+- Phone numbers are offered only once a text service is switched on in Supabase.
+- Needs `profiles/setup.sql` run again, and the email setup in `profiles/README.md`.
+
 ## 1.34.0 · December 26, 2026
 
 **A walkthrough for getting a game onto the TV**

@@ -1,6 +1,6 @@
 /* Game Night: player profiles.
-   Optional. Anyone can make a profile (a name, an emoji and a 4-digit PIN, or an email/Google
-   login), and the games save the results of everyone who plays as their profile. This file is
+   Optional. Anyone can make a profile (a name, an emoji and a 4-digit PIN, or a code sent
+   by email or text), and the games save the results of everyone who plays as their profile. This file is
    the hub's side: signing in, a profile page with stats for every game, leaderboards, and
    comparing two players.
 
@@ -140,7 +140,8 @@
 
   var dlg = $('players'), body = $('pl-body'), tabs = $('pl-tabs');
   if (!dlg) return;
-  var view = { tab: 'me' }, back = null, pendingAuth = null, linked = false;
+  var view = { tab: 'me' }, back = null, pendingAuth = null, done = '';
+  var CONNECTED = 'That’s connected. If you forget your PIN, tap “Forgot your PIN?” and we’ll send you a code.';
 
   function badge() {
     var b = $('players-open'); if (!b) return;
@@ -183,22 +184,26 @@
   }
 
   function drawMe() {
-    var m = me();
+    var m = me(), w = waiting();
+    if (w && !pendingAuth && (w.how === 'link') === !!m) return drawCode();
     if (m) {
       loading('Loading your stats…');
-      return rpc('gn_profile', { p_id: m.profile.id }).then(function (d) {
+      return Promise.all([rpc('gn_profile', { p_id: m.profile.id }), ways()]).then(function (got) {
+        var d = got[0];
         if (view.tab !== 'me') return;
-        var ok = linked ? '<p class="plok" role="status">Your email is connected. You can sign in with it on any phone now.</p>' : '';
-        linked = false;
+        var ok = done ? '<p class="plok" role="status">' + esc(done) + '</p>' : '';
+        done = '';
+        // Without an email or phone there's no way to check who's asking for a new PIN.
+        if (!m.profile.has_login) ok += '<div class="plback" id="pl-nudge"><p>Forget your PIN and there’s no way back in yet. Add an ' + wayName() + ' so you can reset it.</p><button class="btn main" type="button" data-do="link">Set up PIN reset</button></div>';
         say(ok + backBox() + playerHtml(d, true) +
           '<div class="placts">' +
           '<button class="btn" type="button" data-do="edit">Change name, picture or PIN</button>' +
-          (m.profile.has_login ? '' : '<button class="btn" type="button" data-do="link">Add email or Google sign-in</button>') +
+          (m.profile.has_login ? '<button class="btn" type="button" data-do="link">Change how I reset my PIN</button>' : '') +
           '<button class="btn" type="button" data-do="out">Sign out on this device</button>' +
           '<button class="btn danger" type="button" data-do="delete">Delete my profile</button></div>');
         wirePlayer();
         body.querySelector('[data-do="edit"]').onclick = drawEdit;
-        var l = body.querySelector('[data-do="link"]'); if (l) l.onclick = function () { drawLogin(true); };
+        var l = body.querySelector('[data-do="link"]'); if (l) l.onclick = function () { drawLogin('link'); };
         body.querySelector('[data-do="out"]').onclick = function () { rpc('gn_logout', { p_token: m.token }).catch(function () {}); setMe(null); back = null; draw(); };
         body.querySelector('[data-do="delete"]').onclick = drawDelete;
       }, function (e) { oops(e, drawMe); });
@@ -299,7 +304,7 @@
     var seg = '<div class="plseg" role="tablist">' +
       '<button type="button" role="tab" data-m="new" aria-selected="' + (mode === 'new') + '">New profile</button>' +
       '<button type="button" role="tab" data-m="pin" aria-selected="' + (mode === 'pin') + '">Sign in</button>' +
-      '<button type="button" role="tab" data-m="email" aria-selected="' + (mode === 'email') + '">Email or Google</button></div>';
+      '<button type="button" role="tab" data-m="email" aria-selected="' + (mode === 'email') + '">' + (CFG.google ? 'Email or Google' : 'Use a code') + '</button></div>';
     var intro = '<p class="plnote">' + (back ? 'Sign in, then head back to your game to play as yourself.' : 'Track your wins in every game and see how you stack up. Totally optional: you can always play as a guest.') + '</p>';
     var form;
     if (mode === 'new') {
@@ -315,14 +320,16 @@
         '<label class="plfield">Name<input id="pl-name" maxlength="16" autocapitalize="words" placeholder="Your profile name"></label>' +
         pinField('pl-pin', 'PIN') +
         '<p class="plerr" id="pl-err" role="alert"></p>' +
-        '<button class="btn main" type="submit">Sign in</button></form>';
+        '<button class="btn main" type="submit">Sign in</button>' +
+        '<button class="pllink" type="button" id="pl-forgot">Forgot your PIN?</button></form>';
     } else {
-      form = loginForm(false);
+      form = loginForm('signin');
     }
     say(intro + seg + form);
     var ss = body.querySelectorAll('.plseg button');
     for (var i = 0; i < ss.length; i++) ss[i].onclick = function () { drawSignIn(this.getAttribute('data-m')); };
-    if (mode === 'email') return wireLogin(false);
+    if (mode === 'email') return wireLogin('signin');
+    if (mode === 'pin') $('pl-forgot').onclick = function () { drawLogin('reset'); };
     if (mode === 'new') wirePicture(pic);
     var f = $('pl-form');
     f.onsubmit = function (ev) {
@@ -340,39 +347,132 @@
     setTimeout(function () { var n = $('pl-name'); if (n && !('ontouchstart' in window)) n.focus(); }, 30);
   }
 
-  function loginForm(linking) {
-    return '<form id="pl-form" class="plform" autocomplete="on">' +
-      (linking ? '<p class="plnote">Add a login so you can sign in with your email or Google account too. Your PIN keeps working.</p>' : '<p class="plsmall">We’ll email you a sign-in link. Open it on this device. If you don’t have a profile yet, you’ll pick a name next.</p>') +
-      '<label class="plfield">Email<input id="pl-email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"></label>' +
+  /* ---- codes by email or text: signing in, connecting an email or phone, and a forgotten PIN.
+     The code is typed here instead of opening a link, so it works in the home-screen app too.
+     A step waiting for its code is remembered for an hour: an iPhone can restart the app while
+     you're off reading the message. */
+
+  var WAIT = 'gn-code';
+  function waiting() {
+    try { var w = JSON.parse(localStorage.getItem(WAIT) || 'null'); if (w && w.to && Date.now() - w.at < 3600e3) return w; localStorage.removeItem(WAIT); } catch (e) { /* private mode */ }
+    return null;
+  }
+  function setWaiting(w) { try { if (w) localStorage.setItem(WAIT, JSON.stringify(w)); else localStorage.removeItem(WAIT); } catch (e) { /* private mode */ } }
+
+  // Texts show up as a choice by themselves once a text service is switched on in Supabase.
+  var texts = false, asked = null;
+  function ways() {
+    if (!asked) asked = fetch(CFG.url + '/auth/v1/settings', { headers: { apikey: CFG.key } })
+      .then(function (r) { return r.json(); }).then(function (j) { texts = !!(j && j.external && j.external.phone); }, function () { asked = null; });
+    return asked;
+  }
+  function wayName() { return texts ? 'email or phone number' : 'email'; }
+
+  // What was typed: { email } or { phone: '+1...' }, or null. Ten digits means a US number.
+  function contact(t) {
+    t = String(t || '').trim();
+    if (/^\S+@\S+\.\S+$/.test(t)) return { email: t.toLowerCase() };
+    if (!texts || /[^0-9+().\s-]/.test(t)) return null;
+    var d = t.replace(/\D/g, '');
+    if (t.charAt(0) === '+') return d.length >= 8 && d.length <= 15 ? { phone: '+' + d } : null;
+    if (d.length === 10) return { phone: '+1' + d };
+    return d.length === 11 && d.charAt(0) === '1' ? { phone: '+' + d } : null;
+  }
+  function authErr(j, to, how) {
+    var c = String(j.error_code || j.code || ''), t = String(j.msg || j.message || j.error_description || ''), kind = to.phone ? 'phone number' : 'email';
+    if (how === 'reset' && (c === 'otp_disabled' || c === 'user_not_found' || /signups not allowed/i.test(t))) return 'No profile uses that ' + kind + '. Check the spelling, or see below.';
+    if (c === 'otp_expired' || /expired|invalid.*token|token.*invalid/i.test(t)) return 'That code isn’t right, or it ran out. Check it, or send a new one.';
+    if (/rate_limit/.test(c) || /security purposes|rate limit/i.test(t)) return 'Too many codes for now. Wait a minute, then try again.';
+    if (c === 'email_address_not_authorized' || c === 'phone_provider_disabled' || c === 'sms_send_failed' || /not authorized|error sending|unsupported phone provider/i.test(t)) return 'Game Night couldn’t send to that ' + kind + '. Tell whoever runs it.';
+    return t || 'That didn’t work. Try again in a minute.';
+  }
+  function auth(path, data, to, how) {
+    return fetch(CFG.url + '/auth/v1/' + path, { method: 'POST', headers: { 'content-type': 'application/json', apikey: CFG.key }, body: JSON.stringify(data) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(authErr(j || {}, to, how)); return j; }); },
+        function () { throw new Error('Couldn’t reach the profiles. Check the connection and try again.'); });
+  }
+  // Only signing in and connecting may start a new login; a reset has to match one that exists.
+  function sendCode(to, how) { return auth('otp', Object.assign({ create_user: how !== 'reset' }, to), to, how); }
+  function checkCode(to, code, how) {
+    return auth('verify', Object.assign({ token: code, type: to.phone ? 'sms' : 'email' }, to), to, how)
+      .then(function (j) { if (!j.access_token) throw new Error('That didn’t work. Send a new code.'); return j.access_token; });
+  }
+
+  // Step 1: where to send it. how: 'signin', 'link' or 'reset'.
+  function loginForm(how) {
+    var note = how === 'link' ? '<p class="plnote">If you forget your PIN, we’ll send a code here so you can pick a new one. You can sign in with it too. Nobody else sees it, and your PIN keeps working.</p>'
+      : how === 'reset' ? '<h3 class="plh">Forgot your PIN?</h3><p class="plnote">Type the <span class="plway">' + wayName() + '</span> on your profile. We’ll send you a code, then you pick a new PIN.</p>'
+      : '<p class="plsmall">We’ll send you a code to type here. If you don’t have a profile yet, you’ll pick a name next.</p>';
+    return '<form id="pl-form" class="plform" autocomplete="on">' + note +
+      '<label class="plfield"><span class="plway plcap">' + wayName() + '</span><input id="pl-to" type="text" autocomplete="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="120"></label>' +
+      '<p class="plsmall" id="pl-rates"' + (texts ? '' : ' hidden') + '>If you use a phone number, we’ll text you one code. Message and data rates may apply.</p>' +
       '<p class="plerr" id="pl-err" role="alert"></p>' +
-      '<button class="btn main" type="submit">Email me a link</button>' +
-      (CFG.google ? '<div class="plor">or</div><button class="btn plgoogle" type="button" id="pl-google"><span aria-hidden="true">G</span> Continue with Google</button>' : '') +
-      (linking ? '<button class="btn" type="button" id="pl-cancel">Cancel</button>' : '') +
+      '<button class="btn main" type="submit">Send me a code</button>' +
+      (CFG.google && how !== 'reset' ? '<div class="plor">or</div><button class="btn plgoogle" type="button" id="pl-google"><span aria-hidden="true">G</span> Continue with Google</button>' : '') +
+      (how !== 'signin' ? '<button class="btn" type="button" id="pl-cancel">Cancel</button>' : '') +
+      (how === 'reset' ? '<p class="plsmall">Never added one? If a phone is still signed in to your profile, open Player profiles there and tap “Change name, picture or PIN”. Otherwise, ask whoever runs Game Night.</p>' : '') +
       '</form>';
   }
-  function wireLogin(linking) {
-    var f = $('pl-form');
+  function wireLogin(how) {
+    var f = $('pl-form'), linking = how === 'link';
     try { if (linking) sessionStorage.setItem('gn-link', '1'); else sessionStorage.removeItem('gn-link'); if (back) sessionStorage.setItem('gn-back', back); } catch (e) { /* private mode */ }
+    ways().then(function () {
+      if (!f.isConnected) return;
+      var ws = f.querySelectorAll('.plway'); for (var i = 0; i < ws.length; i++) ws[i].textContent = wayName();
+      $('pl-rates').hidden = !texts;
+    });
     f.onsubmit = function (ev) {
       ev.preventDefault();
-      var email = $('pl-email').value.trim();
-      if (!/^\S+@\S+\.\S+$/.test(email)) return formErr('Type your email address.');
       busy(f, true); formErr('');
-      fetch(CFG.url + '/auth/v1/otp?redirect_to=' + encodeURIComponent(HUB + (linking ? '?gnlink=1' : '')), {
-        method: 'POST', headers: { 'content-type': 'application/json', apikey: CFG.key },
-        body: JSON.stringify({ email: email, create_user: true })
-      }).then(function (r) {
-        return r.json().catch(function () { return {}; }).then(function (j) {
-          if (!r.ok) throw new Error(j.msg || j.message || j.error_description || 'Couldn’t send the email. Try again in a minute.');
-          say('<div class="plsent"><div class="plbig" aria-hidden="true">✉️</div><h3>Check your email</h3><p>We sent a sign-in link to <b>' + esc(email) + '</b>. Open it on this device and you’ll land back here, signed in.</p></div>');
-        });
+      ways().then(function () {
+        var to = contact($('pl-to').value);
+        if (!to) throw new Error('Type your ' + wayName() + '.');
+        return sendCode(to, how).then(function () { setWaiting({ to: to, how: how, at: Date.now() }); if (f.isConnected) drawCode(); });
       }).catch(function (e) { busy(f, false); formErr(e.message); });
     };
     var g = $('pl-google');
     if (g) g.onclick = function () { location.assign(CFG.url + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(HUB + (linking ? '?gnlink=1' : ''))); };
     var c = $('pl-cancel'); if (c) c.onclick = function () { try { sessionStorage.removeItem('gn-link'); } catch (e) { /* */ } draw(); };
   }
-  function drawLogin(linking) { say(loginForm(linking)); wireLogin(linking); }
+  function drawLogin(how) { say(loginForm(how)); wireLogin(how); }
+
+  // Step 2: type the code (and the new PIN, for a reset).
+  function drawCode() {
+    var w = waiting(); if (!w) return draw();
+    var how = w.how, to = w.to, jwt = null;
+    say('<form id="pl-form" class="plform" autocomplete="off"><h3 class="plh">' + (to.phone ? 'Check your texts' : 'Check your email') + '</h3>' +
+      '<p class="plnote">We sent a code to <b>' + esc(to.phone || to.email) + '</b>.' + (to.phone ? '' : ' If it isn’t there in a minute, look in spam.') + '</p>' +
+      '<label class="plfield">Code<input id="pl-code" class="plcode" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="10" autocomplete="one-time-code"></label>' +
+      (how === 'reset' ? pinField('pl-pin', 'Pick a new 4-digit PIN') : '') +
+      '<p class="plerr" id="pl-err" role="alert"></p>' +
+      '<button class="btn main" type="submit">' + (how === 'reset' ? 'Save my new PIN' : how === 'link' ? 'Connect it' : 'Sign in') + '</button>' +
+      '<button class="btn" type="button" id="pl-again">Send a new code</button>' +
+      '<button class="btn" type="button" id="pl-cancel">Cancel</button></form>');
+    $('pl-cancel').onclick = function () { setWaiting(null); draw(); };
+    $('pl-again').onclick = function () {
+      var b = this; b.disabled = true; formErr('');
+      sendCode(to, how).then(function () { jwt = null; setWaiting({ to: to, how: how, at: Date.now() }); b.textContent = 'New code sent'; }, function (e) { formErr(e.message); })
+        .then(function () { setTimeout(function () { b.disabled = false; b.textContent = 'Send a new code'; }, 5000); });
+    };
+    var f = $('pl-form');
+    f.onsubmit = function (ev) {
+      ev.preventDefault();
+      var code = $('pl-code').value.replace(/\D/g, ''), pin = how === 'reset' ? $('pl-pin').value.trim() : '', m = me();
+      if (code.length < 6) return formErr('Type the code we sent you.');
+      if (how === 'reset' && !/^[0-9]{4}$/.test(pin)) return formErr('The PIN is 4 numbers.');
+      busy(f, true); formErr('');
+      // A code works once, so if a later step fails, trying again reuses the sign-in it gave.
+      (jwt ? Promise.resolve(jwt) : checkCode(to, code, how)).then(function (t) {
+        jwt = t;
+        if (how === 'reset') return rpc('gn_reset_pin', { p_pin: pin }, jwt).then(function (r) { setMe({ token: r.token, profile: r.profile }); done = 'Your new PIN is saved, and you’re signed in.'; });
+        if (how === 'link' && m) return rpc('gn_link_auth', { p_token: m.token }, jwt).then(function (r) { setMe({ token: m.token, profile: r.profile }); done = CONNECTED; });
+        if (how === 'link') { pendingAuth = { jwt: jwt, link: true }; return; }
+        return rpc('gn_auth_session', {}, jwt).then(function (r) {
+          if (r.needs) pendingAuth = { jwt: jwt, needs: true }; else setMe({ token: r.token, profile: r.profile });
+        });
+      }).then(function () { setWaiting(null); if (f.isConnected) draw(); }, function (e) { busy(f, false); formErr(e.message); });
+    };
+  }
 
   // Signed in with email/Google for the first time: pick a name and emoji.
   function drawNewFromLogin() {
@@ -405,12 +505,12 @@
   // in (the link opened in Safari while the app is on the home screen, or in another tab):
   // sign in with the PIN here, then the login gets connected.
   function drawLinkSignIn() {
-    say('<p class="plnote">Almost done. Sign in to your profile with its PIN, and this email gets connected to it.</p>' +
+    say('<p class="plnote">Almost done. Sign in to your profile with its PIN, and this login gets connected to it.</p>' +
       '<form id="pl-form" class="plform" autocomplete="off">' +
       '<label class="plfield">Name<input id="pl-name" maxlength="16" autocapitalize="words" placeholder="Your profile name"></label>' +
       pinField('pl-pin', 'PIN') +
       '<p class="plerr" id="pl-err" role="alert"></p>' +
-      '<button class="btn main" type="submit">Connect my email</button>' +
+      '<button class="btn main" type="submit">Connect it</button>' +
       '<button class="btn" type="button" id="pl-cancel">Cancel</button></form>');
     $('pl-cancel').onclick = function () { pendingAuth = null; draw(); };
     var f = $('pl-form');
@@ -423,7 +523,7 @@
       rpc('gn_login', { p_name: name, p_pin: pin }).then(function (r) {
         setMe({ token: r.token, profile: r.profile });
         return rpc('gn_link_auth', { p_token: r.token }, pendingAuth.jwt).then(function (l) {
-          pendingAuth = null; setMe({ token: r.token, profile: l.profile }); linked = true; draw();
+          pendingAuth = null; setMe({ token: r.token, profile: l.profile }); done = CONNECTED; draw();
         });
       }).catch(function (e) { busy(f, false); formErr(e.message); });
     };
@@ -668,7 +768,7 @@
     var jwt = q.get('access_token'), m = me();
     show('me'); loading('Signing you in…');
     if (linking && m) {
-      rpc('gn_link_auth', { p_token: m.token }, jwt).then(function (r) { setMe({ token: m.token, profile: r.profile }); linked = true; draw(); }, function (e) { oops(e); });
+      rpc('gn_link_auth', { p_token: m.token }, jwt).then(function (r) { setMe({ token: m.token, profile: r.profile }); done = CONNECTED; draw(); }, function (e) { oops(e); });
       return true;
     }
     if (linking) { pendingAuth = { jwt: jwt, link: true }; draw(); return true; }

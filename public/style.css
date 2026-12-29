@@ -340,6 +340,10 @@ dialog[open] { animation: lift .18s ease-out; }
 .plback { margin: 0 0 1.25rem; padding: 1rem; border-radius: 16px; background: var(--panel-hi); box-shadow: inset 0 0 0 2px var(--gold); }
 .plback p { margin: 0 0 .8rem; font-weight: 600; }
 .plback .btn.main { margin-bottom: 6px; font-size: 1.35rem; }
+.plcode { letter-spacing: .3em !important; font-size: 1.5rem !important; max-width: 14rem; }
+.plcap { display: block; }
+.plcap::first-letter { text-transform: uppercase; }
+#pl-forgot { justify-self: center; margin: .2rem 0 0; padding: .7rem 1rem; }
 .plsent { text-align: center; padding: 1rem 0; }
 .plsent h3 { margin: .3rem 0 .5rem; font: 400 1.8rem/1.1 var(--display); text-transform: uppercase; letter-spacing: .03em; }
 .plsent p { margin: 0; color: var(--soft); }
