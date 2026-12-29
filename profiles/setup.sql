@@ -22,6 +22,9 @@ create table if not exists public.gn_profiles (
 );
 -- Profile picture: a small square JPEG/WebP (about 96 px) as a data: URL, or null for the emoji.
 alter table public.gn_profiles add column if not exists photo text;
+-- Signing in by text makes a separate Supabase Auth user from signing in by email, so a profile
+-- can have one of each. auth_user is the email/Google one, phone_user the text-message one.
+alter table public.gn_profiles add column if not exists phone_user uuid unique;
 
 create table if not exists public.gn_sessions (
   token_hash text primary key,                  -- sha256 of the token a phone keeps
@@ -83,7 +86,8 @@ $$;
 create or replace function public.gn_profile_json(p public.gn_profiles) returns jsonb
 language sql stable as $$
   select jsonb_build_object('id', p.id, 'name', p.name, 'emoji', p.emoji, 'photo', p.photo,
-    'has_pin', p.pin_hash is not null, 'has_login', p.auth_user is not null, 'since', p.created_at)
+    'has_pin', p.pin_hash is not null, 'has_login', p.auth_user is not null or p.phone_user is not null,
+    'has_email', p.auth_user is not null, 'has_phone', p.phone_user is not null, 'since', p.created_at)
 $$;
 
 -- Who a phone's token belongs to (null if signed out or unknown).
@@ -142,7 +146,13 @@ begin
   return jsonb_build_object('token', gn_new_session(r.id), 'profile', gn_profile_json(r));
 end $$;
 
--- Email or Google: the caller is signed in to Supabase Auth (their access token is sent along).
+-- True when the caller signed in to Supabase Auth with a texted code (no email on that login).
+create or replace function public.gn_by_phone() returns boolean
+language sql stable as $$
+  select coalesce(auth.jwt()->>'phone', '') <> '' and coalesce(auth.jwt()->>'email', '') = ''
+$$;
+
+-- Email, text or Google: the caller is signed in to Supabase Auth (their access token is sent along).
 -- Gives back a Game Night token for the profile linked to that login. With no linked profile it
 -- makes one when a name is given, or says { "needs": "profile" }.
 create or replace function public.gn_auth_session(p_name text default null, p_emoji text default null) returns jsonb
@@ -150,25 +160,44 @@ language plpgsql security definer set search_path = public, extensions as $$
 declare uid uuid := auth.uid(); r gn_profiles; n text := gn_clean_name(p_name);
 begin
   if uid is null then return gn_err('Sign-in expired. Try again.'); end if;
-  select * into r from gn_profiles where auth_user = uid;
+  select * into r from gn_profiles where auth_user = uid or phone_user = uid;
   if r.id is null then
     if length(n) < 1 then return jsonb_build_object('needs', 'profile'); end if;
     if exists (select 1 from gn_profiles where name_key = lower(n)) then return gn_err('That name is taken. If it is yours, sign in with its PIN, then link this login.'); end if;
-    insert into gn_profiles(name, name_key, emoji, auth_user) values (n, lower(n), gn_clean_emoji(p_emoji), uid) returning * into r;
+    insert into gn_profiles(name, name_key, emoji, auth_user, phone_user)
+      values (n, lower(n), gn_clean_emoji(p_emoji), case when not gn_by_phone() then uid end, case when gn_by_phone() then uid end)
+      returning * into r;
   end if;
   return jsonb_build_object('token', gn_new_session(r.id), 'profile', gn_profile_json(r));
 end $$;
 
--- Link the email/Google login the caller is signed in with to the profile the token belongs to.
+-- Link the email, phone or Google login the caller is signed in with to the profile the token belongs to.
 create or replace function public.gn_link_auth(p_token text) returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
 declare uid uuid := auth.uid(); pid uuid := gn_who(p_token); r gn_profiles;
 begin
   if uid is null then return gn_err('Sign-in expired. Try again.'); end if;
   if pid is null then return gn_err('Sign in to your profile first.'); end if;
-  if exists (select 1 from gn_profiles where auth_user = uid and id <> pid) then return gn_err('That login already belongs to another profile.'); end if;
-  update gn_profiles set auth_user = uid where id = pid returning * into r;
+  if exists (select 1 from gn_profiles where (auth_user = uid or phone_user = uid) and id <> pid) then return gn_err('That login already belongs to another profile.'); end if;
+  if gn_by_phone() then update gn_profiles set phone_user = uid where id = pid returning * into r;
+  else update gn_profiles set auth_user = uid where id = pid returning * into r; end if;
   return jsonb_build_object('profile', gn_profile_json(r));
+end $$;
+
+-- Forgot the PIN: the caller just proved they own the email or phone on a profile (the code we
+-- sent signed them in to Supabase Auth), so they can set a new PIN without the old one. It also
+-- lifts the wrong-PIN lock, and signs this phone in. Other phones stay signed in, because games
+-- opened on them still need their token to save results.
+create or replace function public.gn_reset_pin(p_pin text) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare uid uuid := auth.uid(); r gn_profiles;
+begin
+  if uid is null then return gn_err('That code ran out. Ask for a new one.'); end if;
+  if p_pin is null or p_pin !~ '^[0-9]{4}$' then return gn_err('The PIN must be 4 numbers.'); end if;
+  update gn_profiles set pin_hash = extensions.crypt(p_pin, extensions.gen_salt('bf')), fails = 0, locked_until = null
+    where auth_user = uid or phone_user = uid returning * into r;
+  if r.id is null then return gn_err('That isn''t connected to a profile, so it can''t reset a PIN.'); end if;
+  return jsonb_build_object('token', gn_new_session(r.id), 'profile', gn_profile_json(r));
 end $$;
 
 create or replace function public.gn_me(p_token text) returns jsonb
@@ -370,7 +399,7 @@ $$;
 revoke all on function public.gn_who(text), public.gn_new_session(uuid), public.gn_game_stats(uuid) from public, anon, authenticated;
 grant execute on function
   public.gn_create(text, text, text), public.gn_login(text, text), public.gn_auth_session(text, text),
-  public.gn_link_auth(text), public.gn_me(text), public.gn_update(text, text, text, text), public.gn_set_photo(text, text),
+  public.gn_link_auth(text), public.gn_reset_pin(text), public.gn_me(text), public.gn_update(text, text, text, text), public.gn_set_photo(text, text),
   public.gn_logout(text), public.gn_delete(text), public.gn_record(text, jsonb),
   public.gn_list(), public.gn_profile(uuid), public.gn_compare(uuid, uuid), public.gn_leaderboard(text)
   to anon, authenticated;

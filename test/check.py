@@ -467,16 +467,32 @@ def main():
         GAMESTATS = {'jeopardy': {'kind': 'versus', 'played': 3, 'wins': 2, 'decided': 3, 'bot_played': 0, 'bot_wins': 0, 'best_streak': 2, 'streak': 1,
                                   'last': '2026-12-17T00:00:00Z', 'nums': {'money': {'total': 20000, 'best': 12400, 'low': 400}, 'fastest': {'total': 1, 'best': 0.6, 'low': 0.31}}},
                      'spill': {'kind': 'fun', 'played': 1, 'wins': 0, 'decided': 0, 'bot_played': 0, 'bot_wins': 0, 'best_streak': 0, 'streak': 0, 'last': '2026-12-17T00:00:00Z', 'nums': {'sips': {'total': 4, 'best': 4, 'low': 4}}}}
-        calls = []
+        calls = []; sent = []; phone_on = [False]; reset = []
         def db(route):
-            req = route.request; fn = req.url.rsplit('/', 1)[1]; body = J.loads(req.post_data or '{}'); calls.append(fn)
+            req = route.request; fn = req.url.rsplit('/', 1)[1]; body = J.loads(req.post_data or '{}')
             cors = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*'}
             if req.method == 'OPTIONS': return route.fulfill(status=204, headers=cors)
+            if '/auth/v1/' in req.url:   # Supabase's own sign-in: sends codes and checks them (the right one is 123456)
+                st, out = 200, {}
+                if fn == 'settings': out = {'external': {'email': True, 'phone': phone_on[0]}}
+                if fn == 'otp':
+                    sent.append(body)
+                    if body.get('email') == 'nobody@example.com' and not body.get('create_user'): st, out = 422, {'error_code': 'otp_disabled', 'msg': 'Signups not allowed for otp'}
+                if fn == 'verify':
+                    sent.append(body)
+                    if body.get('token') == '123456': out = {'access_token': 'x.y.z'}
+                    else: st, out = 403, {'error_code': 'otp_expired', 'msg': 'Token has expired or is invalid'}
+                return route.fulfill(status=st, headers=cors, content_type='application/json', body=J.dumps(out))
+            calls.append(fn)
             out = {'error': 'nope'}
             if fn == 'gn_login': out = {'token': 'ab' * 24, 'profile': PROFILE} if body.get('p_pin') == '1234' else {'error': 'Wrong PIN.'}
             if fn == 'gn_me': out = {'profile': PROFILE}
             if fn == 'gn_profile': out = {'profile': PROFILE, 'games': GAMESTATS, 'recent': []}
             if fn == 'gn_list': out = [dict(PROFILE, played=4, wins=2, last=None)]
+            if fn == 'gn_reset_pin':
+                reset.append((body.get('p_pin'), req.headers.get('authorization')))
+                out = {'token': 'cd' * 24, 'profile': dict(PROFILE, has_login=True)}
+            if fn == 'gn_link_auth': out = {'profile': dict(PROFILE, has_login=True)}
             return route.fulfill(status=200, headers=cors, content_type='application/json', body=J.dumps(out))
         errors = []
         games = Games()
@@ -510,9 +526,42 @@ def main():
         # back from an email link to connect it, in a browser where nobody is signed in (Safari vs the home-screen app)
         page.goto(base); page.evaluate("localStorage.removeItem('gn-me')")
         page.goto(base + '?gnlink=1#access_token=x.y.z&token_type=bearer'); page.wait_for_selector('#players[open] #pl-form')
-        check('profiles: an email link to connect asks for the PIN, and cleans the address', 'connect my email' in page.inner_text('#pl-form').lower() and '?' not in page.url and '#' not in page.url, page.url)
+        check('profiles: an email link to connect asks for the PIN, and cleans the address', 'connect it' in page.inner_text('#pl-form').lower() and '?' not in page.url and '#' not in page.url, page.url)
+        # a forgotten PIN: a code to the email on the profile, then a new PIN
+        err = lambda: page.wait_for_function("document.getElementById('pl-err').textContent.length > 0") and page.text_content('#pl-err')
+        page.goto(base); page.tap('#players-open'); page.wait_for_selector('#players[open] .plseg')
+        page.tap('.plseg [data-m="pin"]'); page.tap('#pl-forgot'); page.wait_for_selector('#pl-to')
+        page.wait_for_timeout(200); page.screenshot(path=str(SHOTS / 'phone-forgot.png'))
+        check('forgot PIN: with no text service, it only offers email', 'phone' not in page.inner_text('#pl-form label').lower() and page.is_hidden('#pl-rates'))
+        page.fill('#pl-to', '555 123 4567'); page.tap('#pl-form button[type=submit]')
+        check('forgot PIN: a phone number is turned away without a text service', err() == 'Type your email.' and sent == [], sent)
+        page.fill('#pl-to', 'nobody@example.com'); page.tap('#pl-form button[type=submit]')
+        page.wait_for_function("/No profile/.test(document.getElementById('pl-err').textContent)")
+        check('forgot PIN: an unknown email says so, and never makes a login', sent[-1] == {'create_user': False, 'email': 'nobody@example.com'}, sent)
+        page.fill('#pl-to', 'Cam@Example.com '); page.tap('#pl-form button[type=submit]'); page.wait_for_selector('#pl-code')
+        page.wait_for_timeout(200); page.screenshot(path=str(SHOTS / 'phone-code.png'))
+        page.reload(); page.tap('#players-open'); page.wait_for_selector('#pl-code')
+        check('forgot PIN: the code step survives the app restarting', 'cam@example.com' in page.inner_text('#pl-form'))
+        page.fill('#pl-code', '123456'); page.fill('#pl-pin', '12'); page.tap('#pl-form button[type=submit]')
+        check('forgot PIN: a bad PIN is caught before the code is used up', err() == 'The PIN is 4 numbers.' and 'token' not in sent[-1], sent[-1])
+        page.fill('#pl-code', '999999'); page.fill('#pl-pin', '4321'); page.tap('#pl-form button[type=submit]')
+        page.wait_for_function("/isn’t right/.test(document.getElementById('pl-err').textContent)")
+        check('forgot PIN: a wrong code changes nothing', reset == [])
+        page.fill('#pl-code', '123456'); page.tap('#pl-form button[type=submit]'); page.wait_for_selector('.plok')
+        check('forgot PIN: the right code saves the new PIN and signs in', reset == [('4321', 'Bearer x.y.z')] and 'new PIN is saved' in page.inner_text('.plok') and 'Cam' in page.text_content('#players-open'), reset)
+        check('forgot PIN: the finished code step is forgotten', page.evaluate("localStorage.getItem('gn-code')") is None)
+        # a profile with only a PIN is asked for a way back in; with a text service on, a phone number works
+        phone_on[0] = True
+        page.goto(base); page.evaluate("localStorage.setItem('gn-me', JSON.stringify({ token: 'ab'.repeat(24), profile: %s }))" % J.dumps(PROFILE)); page.reload()
+        page.tap('#players-open'); page.wait_for_selector('#pl-nudge')
+        page.wait_for_timeout(200); page.screenshot(path=str(SHOTS / 'phone-reset-nudge.png'))
+        page.tap('#pl-nudge button'); page.wait_for_selector('#pl-rates:not([hidden])')
+        page.fill('#pl-to', '(555) 123-4567'); page.tap('#pl-form button[type=submit]'); page.wait_for_selector('#pl-code')
+        check('reset by text: a US number gets its code', sent[-1] == {'create_user': True, 'phone': '+15551234567'}, sent[-1])
+        page.fill('#pl-code', '123456'); page.tap('#pl-form button[type=submit]'); page.wait_for_selector('.plok')
+        check('reset by text: the phone is connected and the reminder goes away', sent[-1].get('type') == 'sms' and calls[-2:].count('gn_profile') == 1 and page.locator('#pl-nudge').count() == 0, (sent[-1], calls[-3:]))
         page.context.close()
-        check('profiles: no errors', errors == [], errors)
+        check('profiles: no errors', [e for e in errors if '422' not in e and '403' not in e] == [], errors)
         check('profiles: the PIN never went anywhere but the database', all(c.startswith('gn_') for c in calls), calls)
         browser.close()
     srv.shutdown()
