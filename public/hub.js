@@ -17,7 +17,7 @@
     try { if (window.top.document.getElementById('cast')) { window.top.location.replace('./'); return; } } catch (e) { /* framed by someone else */ }
   }
 
-  var VERSION = '1.36.0';
+  var VERSION = '1.36.1';
   var GAMES = window.GAMES || [];
 
   var TRY_MS = 25000;        // how long one knock on the door may take before knocking again
@@ -674,6 +674,7 @@
   if (manDlg) {
     var AWAKE_MS = 8000;         // no answer by now: it was asleep
     var ANSWER_MS = 15000;       // how long an awake game may take to list or end its rooms
+    var WRONG_MAX = 3;           // games that must refuse a PIN before it is called wrong
     var SURE_MS = 6000;          // how long "tap again to end" stays up
     var LIVE_MS = 10000;         // live view: how often a game with open rooms is asked again
     var REST_MS = 60000;         // and one with nothing open, to catch a game that has just started
@@ -710,9 +711,11 @@
       $('man-start').hidden = false; $('man-look').hidden = true;
     };
 
-    // Looks at these games. The PIN is tried on one game first, so a wrong one counts once, not once per game.
+    // Looks at these games. Until one game takes the PIN they are asked one at a time, and three refusals in a
+    // row mean it is wrong, so a typo isn't counted against all of them. Once any game has taken it, the PIN is
+    // right, and a game that refuses simply has a different one on Render: it is named, and the rest carry on.
     var manLook = function (games) {
-      var run = {}, mine = mv, sure = false, line = Promise.resolve(), left = games.length;
+      var run = {}, mine = mv, sure = false, no = 0, line = Promise.resolve(), left = games.length;
       mine.run = run; mine.found = {}; mine.size = games.length;
       clearInterval(mine.timer); mine.until = Date.now() + WATCH_MS; mine.last = 0;
       mine.timer = setInterval(manTick, 1000);
@@ -724,12 +727,17 @@
         var f = mine.found[g.id];
         if (d.ok) { f.state = 'ok'; f.rooms = d.rooms || []; mine.last = Date.now(); }
         else f.state = d.why;
-        f.at = Date.now(); left--; drawMan();
+        f.at = Date.now(); left--;
+        if (d.why === 'pin') no++;
+        if (!sure && no && (no >= WRONG_MAX || !left)) {
+          manReset(games.length === 1 ? 'That’s not the PIN for ' + manName(g) + '.' : 'That’s not the PIN.');
+          $('man-pin').focus(); return;
+        }
+        drawMan();
       };
       var ask = function (g) {
         return manAsk(g, 'rooms', { pin: mine.pin }).then(function (d) {
           if (!still()) return;
-          if (d.why === 'pin') { manReset('That’s not the PIN.'); $('man-pin').focus(); return; }
           if (d.ok) sure = true;
           put(g, d);
         });
@@ -757,14 +765,14 @@
       if (all.some(function (f) { return f.state === 'asking'; })) return;
       var now = Date.now(), over = now > mine.until;
       if (!over && !document.hidden) all.forEach(function (f) {
-        if (f.busy || f.state === 'unset' || f.state === 'wait' || now - f.at < (f.rooms.length ? LIVE_MS : REST_MS)) return;
+        if (f.busy || f.state === 'unset' || f.state === 'wait' || f.state === 'pin' || now - f.at < (f.rooms.length ? LIVE_MS : REST_MS)) return;
         f.busy = true;
         manAsk(f.game, 'rooms', { pin: mine.pin }).then(function (d) {
           f.busy = false; f.at = Date.now();
           if (mv !== mine || mine.found[f.game.id] !== f) return;
           if (f.ending) return;                              // that answer will be the newer one
           if (d.ok) { f.state = 'ok'; f.rooms = d.rooms || []; f.note = ''; mine.last = f.at; }
-          else if (d.why === 'pin') return manReset('That’s not the PIN.');
+          else if (d.why === 'pin') { f.state = 'pin'; f.rooms = []; }
           else if (f.rooms.length) f.note = 'Couldn’t reach it just now, so this may be out of date.';
           drawLive();
         });
@@ -879,14 +887,15 @@
       else if (count) manSay((people ? plural(people, 'person').replace('persons', 'people') : 'Nobody') + ' playing right now, ' + plural(count, 'game') + ' open.');
       else if (one && one.state === 'asleep') manSay(manName(one.game) + ' is asleep, so nothing is running in it.');
       else if (one && one.state === 'ok') manSay('Nothing is running in ' + manName(one.game) + '.');
-      else manSay(one || by('unset').length + by('wait').length + by('lost').length ? '' : 'Nothing is running.');
+      else manSay(one || by('unset').length + by('pin').length + by('wait').length + by('lost').length ? '' : 'Nothing is running.');
 
       var say = function (list, text) { if (list.length) rest.appendChild(make('p', 'mannote', text)); };
       if (!busy) {
         say(by('unset'), 'No admin PIN is set on Render for ' + namesOf(by('unset')) + ', so ' + (by('unset').length === 1 ? 'it' : 'they') + ' can’t be checked or ended from here.');
+        say(by('pin'), namesOf(by('pin')) + (by('pin').length === 1 ? ' has' : ' have') + ' a different admin PIN on Render, so ' + (by('pin').length === 1 ? 'it' : 'they') + ' can’t be checked with this one.');
         say(by('wait'), 'Too many wrong PINs on ' + namesOf(by('wait')) + '. Wait ten minutes.');
         say(by('lost'), 'Couldn’t check ' + namesOf(by('lost')) + '. Try again in a minute.');
-        var none = all.length - on.length - by('unset').length - by('wait').length - by('lost').length;
+        var none = all.length - on.length - by('unset').length - by('pin').length - by('wait').length - by('lost').length;
         if (!one && none && all.length !== none) say([1], 'Nothing is running in the other ' + plural(none, 'game') + '.');
       }
     };
@@ -908,7 +917,7 @@
       manErr(''); mv = { pin: pin, run: null, found: null };
       $('man-pin').value = '';
       $('man-start').hidden = true; $('man-look').hidden = false;
-      $('man-all').focus();
+      $('man-all').focus({ preventScroll: true }); manDlg.scrollTop = 0;
     });
     var openMan = function () { manReset(''); if (!manDlg.open) manDlg.showModal(); $('man-pin').focus(); };
     $('manage-open').addEventListener('click', openMan);

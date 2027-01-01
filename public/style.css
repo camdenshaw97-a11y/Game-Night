@@ -127,7 +127,9 @@ body::before {
 /* ------------------------------------------------------- the opened box */
 dialog {
   --lid: #333; --ink2: #fff; --trim: #fff;
-  width: min(35rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem);
+  /* Clear of the clock and the home bar when this is an app on an iPhone. */
+  top: env(safe-area-inset-top, 0px); bottom: env(safe-area-inset-bottom, 0px);
+  width: min(35rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   padding: 0; border: 0; border-radius: 22px; overflow: auto;
   background: var(--panel); color: var(--text);
   box-shadow: 0 0 0 2px var(--line), 0 2.5rem 6rem rgba(0,0,0,.7);
