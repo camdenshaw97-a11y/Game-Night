@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="Game Night">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=1.36.1">
+<link rel="stylesheet" href="style.css?v=1.37.0">
 </head>
 <body>
 
@@ -211,6 +211,18 @@
   </div>
 </dialog>
 
+<dialog id="watch" aria-labelledby="watch-h">
+  <div class="watchbar">
+    <h2 id="watch-h"></h2>
+    <button class="btn" id="watch-stop" type="button">Stop watching</button>
+  </div>
+  <div class="watchpic" id="watch-pic">
+    <iframe id="watch-frame" title="What the TV shows" tabindex="-1"></iframe>
+    <div class="castmsg" id="watch-wait"><p class="waithead" id="watch-msg" role="status"></p></div>
+  </div>
+  <p class="watchnote">You see what the TV shows, without sound. Nobody in the game can tell, and you can’t change anything. <span class="watchturn">Turn your phone sideways for a bigger picture.</span></p>
+</dialog>
+
 <dialog id="manage" aria-labelledby="man-h">
   <div class="inside">
     <div class="pltop">
@@ -257,9 +269,9 @@
   </div>
 </dialog>
 
-<script src="games.js?v=1.36.1"></script>
-<script src="hub.js?v=1.36.1"></script>
-<script src="profiles-config.js?v=1.36.1"></script>
-<script src="profiles.js?v=1.36.1"></script>
+<script src="games.js?v=1.37.0"></script>
+<script src="hub.js?v=1.37.0"></script>
+<script src="profiles-config.js?v=1.37.0"></script>
+<script src="profiles.js?v=1.37.0"></script>
 </body>
 </html>

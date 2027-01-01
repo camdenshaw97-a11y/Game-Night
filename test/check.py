@@ -69,7 +69,7 @@ class Games:
             else:
                 gone = [r['code'] for r in rooms if path == '/admin/end' and r['code'] in body['codes']]
                 rooms = self.running[host] = [r for r in rooms if r['code'] not in gone]
-                d = {'ok': True, 'ended': gone, 'rooms': rooms}
+                d = {'ok': True, 'ended': gone, 'rooms': rooms, 'watch': host.startswith('clue')}
             return route.fulfill(status=200, headers={'access-control-allow-origin': '*'}, content_type='application/json', body=json.dumps(d))
         if path.startswith('/rooms'):
             self.asked[host] = self.asked.get(host, 0) + 1
@@ -343,7 +343,19 @@ def main():
         check('manage: and isn\'t asked again and again', len([a for a in games.admin if a[0].startswith('household') and a[2]['pin'] == '2468']) == 2)
         check('manage: names the games it can\'t manage', 'No admin PIN is set on Render for Friend Feud' in rest and 'Couldn’t check Friend Monopoly' in rest and 'Nothing is running in the other' in rest, rest)
         page.evaluate("document.getElementById('manage').scrollTop = 0"); page.wait_for_timeout(250); page.screenshot(path=str(SHOTS / 'desktop-manage.png'))
-        end = page.locator('.manroom', has_text='CKLM').locator('button')
+        check('manage: only games that can be watched say so', page.locator('.manroom', has_text='Watch').count() == 2 and page.locator('.manroom').count() == 3)
+        page.locator('.manroom', has_text='CXYZ').locator('button', has_text='Watch').click(); page.wait_for_selector('#watch[open]')
+        src = page.get_attribute('#watch-frame', 'src')
+        check('watch: opens the TV page, only to look', src == 'https://clue-4fcu.onrender.com/tv?watch=CXYZ&code=CXYZ&frame=view' and page.inner_text('#watch-h') == 'Friend Clue · CXYZ', src)
+        page.evaluate("window.postMessage({ gnWatch: 'on', code: 'CXYZ' }, '*')"); page.wait_for_timeout(100)
+        check('watch: only listens to the game itself', page.inner_text('#watch-msg').lower() == 'opening the game')
+        said = lambda what: page.frame(url='**/tv?watch=*').evaluate("parent.postMessage({ gnWatch: '%s', code: 'CXYZ' }, '*')" % what)
+        said('on'); page.wait_for_selector('#watch-wait', state='hidden')
+        said('gone'); page.wait_for_selector('#watch-wait', state='visible')
+        check('watch: says when the game is over', 'isn’t running any more' in page.inner_text('#watch-msg').lower())
+        page.click('#watch-stop'); page.wait_for_selector('#watch', state='hidden')
+        check('watch: stopping goes back to the list', page.is_visible('#man-found') and page.get_attribute('#watch-frame', 'src') == 'about:blank')
+        end = page.locator('.manroom', has_text='CKLM').locator('.danger')
         end.click(); page.wait_for_timeout(100)
         check('manage: the first tap only asks', end.inner_text() == 'Sure?' and len(games.running['clue-4fcu.onrender.com']) == 2)
         end.click(); page.wait_for_function("document.getElementById('man-status').textContent === 'Ended 1 game.'")

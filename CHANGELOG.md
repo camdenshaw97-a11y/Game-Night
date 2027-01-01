@@ -3,6 +3,11 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.37.0 · January 1, 2027
+
+- Manage running games: every open game has a Watch button. It shows what that game's TV shows, live and
+  without sound. Watching can't change anything, and the players aren't told and see nothing different.
+
 ## 1.36.1 · January 1, 2027
 
 - Manage running games: one game with a different admin PIN no longer sends you back to the PIN box. The
