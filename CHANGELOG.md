@@ -3,6 +3,12 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.36.1 · January 1, 2027
+
+- Manage running games: one game with a different admin PIN no longer sends you back to the PIN box. The
+  rest are listed as usual, and that game is named. The PIN is only called wrong when no game takes it.
+- On an iPhone, every box now opens below the clock instead of underneath it.
+
 ## 1.36.0 · January 1, 2027
 
 **End games that were left running**

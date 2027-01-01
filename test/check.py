@@ -65,7 +65,7 @@ class Games:
             rooms = self.running.get(host, [])
             if rooms is None: return route.fulfill(status=404, content_type='text/plain', body='Not found')   # an older build
             if rooms == 'unset': d = {'ok': False, 'why': 'unset'}
-            elif body.get('pin') != '2468': d = {'ok': False, 'why': 'pin'}
+            elif body.get('pin') != getattr(self, 'pins', {}).get(host, '2468'): d = {'ok': False, 'why': 'pin'}
             else:
                 gone = [r['code'] for r in rooms if path == '/admin/end' and r['code'] in body['codes']]
                 rooms = self.running[host] = [r for r in rooms if r['code'] not in gone]
@@ -316,7 +316,11 @@ def main():
         for host in ('friends-wild.onrender.com', 'friend-code.onrender.com'): games.mode[host] = 'dead'
         page.fill('#man-pin', '1111'); page.keyboard.press('Enter')
         page.click('#man-all'); page.wait_for_function("document.getElementById('man-err').textContent")
-        check('manage: a wrong PIN goes back to the PIN, and was tried on one game, not all', page.inner_text('#man-err') == 'That’s not the PIN.' and page.is_visible('#man-pin') and len([a for a in games.admin if a[0] not in ('feudnight.onrender.com', 'friend-monopoly.onrender.com')]) == 1, games.admin)
+        check('manage: a wrong PIN goes back to the PIN, and was tried on three games, not all', page.inner_text('#man-err') == 'That’s not the PIN.' and page.is_visible('#man-pin') and len([a for a in games.admin if a[0] not in ('feudnight.onrender.com', 'friend-monopoly.onrender.com')]) == 3, games.admin)
+        games.pins = {'household-names.onrender.com': '9753', 'friend-jeopardy.onrender.com': '9753'}   # two games with a PIN of their own; one is asked early on
+        page.fill('#man-pin', '2468'); page.keyboard.press('Enter')
+        page.locator('#man-games .joingame', has_text='Household Names').click(); page.wait_for_function("document.getElementById('man-err').textContent")
+        check('manage: one game on its own says whose PIN it isn\'t', page.inner_text('#man-err') == 'That’s not the PIN for Household Names.')
         page.fill('#man-pin', '2468'); page.keyboard.press('Enter')
         page.locator('#man-games .joingame', has_text='Friends Wild').click()
         page.wait_for_function("/asleep/.test(document.getElementById('man-status').textContent)")
@@ -335,6 +339,8 @@ def main():
         check('manage: the list follows along by itself', names('CXYZ', 'on') == ['Ann', 'Cy'] and names('CXYZ', 'gone') == ['Ben'] and asked('clue') > was and page.inner_text('#man-fresh').startswith('Live'))
         check('manage: games with nothing open are left alone for longer', asked('friendship') == quiet_was)
         rest = page.inner_text('#man-rest')
+        check('manage: a game with another PIN is named, and doesn\'t send you back', 'Household Names' in rest and 'have a different admin PIN' in rest and page.is_hidden('#man-pin'), rest)
+        check('manage: and isn\'t asked again and again', len([a for a in games.admin if a[0].startswith('household') and a[2]['pin'] == '2468']) == 2)
         check('manage: names the games it can\'t manage', 'No admin PIN is set on Render for Friend Feud' in rest and 'Couldn’t check Friend Monopoly' in rest and 'Nothing is running in the other' in rest, rest)
         page.evaluate("document.getElementById('manage').scrollTop = 0"); page.wait_for_timeout(250); page.screenshot(path=str(SHOTS / 'desktop-manage.png'))
         end = page.locator('.manroom', has_text='CKLM').locator('button')
