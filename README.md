@@ -23,6 +23,13 @@ Also add the game's link to the short fallback list inside `<noscript>` in `publ
 - Only the game whose box is open gets woken. The free plan's 750 hours a month are shared by all
   the games, so the hub never wakes them all at once.
 
+## Ending games from here
+
+"Manage running games" in the footer lists the rooms open in the games and ends them. It asks each
+game's own server (`POST /admin/rooms` and `POST /admin/end`, with the admin PIN), so a new game needs
+`ended-rooms.js` and `ended.js`, the same two files as every other game, and `ADMIN_PIN` set on Render.
+The hidden game is left out on purpose.
+
 ## The app
 
 The hub installs on phones like an app (no App Store): open it, then Add to Home Screen. It then

@@ -3,6 +3,18 @@
 Every change to the hub gets an entry here, newest first. The version number is the same one shown
 in small print at the bottom of the page. Times are Pacific.
 
+## 1.36.0 · January 1, 2027
+
+**End games that were left running**
+- "Manage running games" at the bottom of the page. With the admin PIN it shows the rooms open in any game:
+  the code, who is in, how long it has been quiet. End one, or all of them. Ending takes a second tap,
+  because it can't be undone.
+- Every TV and phone in an ended room shows "This game was ended" and forgets it, so it can't come back.
+- Check one game, or every game at once. A game that is asleep has nothing running, so it never waits for
+  one to wake.
+- The PIN is the games' own ADMIN_PIN. It is checked by each game, never saved, and isn't on this page.
+  A game with no ADMIN_PIN set on Render can't be managed from here, and the panel names it.
+
 ## 1.35.0 · December 28, 2026
 
 **Forgot your PIN?**

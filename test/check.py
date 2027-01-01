@@ -7,7 +7,7 @@ that behaves like Render does: awake (answers at once), asleep-then-up (a "start
 a few seconds, then the real thing), held (holds the request open, then answers) or dead (never right).
 Screenshots land in test/shots/."""
 
-import functools, http.server, os, pathlib, sys, threading, time
+import json, functools, http.server, os, pathlib, sys, threading, time
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -38,6 +38,7 @@ class Games:
         self.knocks = {}      # host -> count
         self.held = []        # requests being held open
         self.rooms = {}       # host -> list of open rooms for /rooms, or None for a game too old to answer
+        self.running = {}     # host -> rooms for the admin panel, 'unset' for no PIN, or None for an older build
         self.asked = {}       # host -> how many times /rooms was asked
     def release(self):
         for r in self.held: r.fulfill(status=200, content_type='image/svg+xml', body=SVG)
@@ -58,6 +59,18 @@ class Games:
             if '"pin":"1357"' in body.replace(' ', ''):
                 return route.fulfill(status=200, headers=cors, content_type='application/json', body='{"ok":true,"ticket":"T1"}')
             return route.fulfill(status=403, headers=cors, content_type='application/json', body='{"ok":false,"why":"wrong"}')
+        if path.startswith('/admin/'):
+            body = json.loads(req.post_data or '{}')
+            self.admin = getattr(self, 'admin', []) + [(host, path, body)]
+            rooms = self.running.get(host, [])
+            if rooms is None: return route.fulfill(status=404, content_type='text/plain', body='Not found')   # an older build
+            if rooms == 'unset': d = {'ok': False, 'why': 'unset'}
+            elif body.get('pin') != '2468': d = {'ok': False, 'why': 'pin'}
+            else:
+                gone = [r['code'] for r in rooms if path == '/admin/end' and r['code'] in body['codes']]
+                rooms = self.running[host] = [r for r in rooms if r['code'] not in gone]
+                d = {'ok': True, 'ended': gone, 'rooms': rooms}
+            return route.fulfill(status=200, headers={'access-control-allow-origin': '*'}, content_type='application/json', body=json.dumps(d))
         if path.startswith('/rooms'):
             self.asked[host] = self.asked.get(host, 0) + 1
             rooms = self.rooms.get(host, [])
@@ -288,6 +301,46 @@ def main():
         check('a link with ?code= looks for that room', page.text_content('#join-head') == 'No room FQRS in Friend Feud', page.text_content('#join-head'))
         check('the hidden game was never asked', 'spicy-bingo.onrender.com' not in games.knocks and 'spicy-bingo.onrender.com' not in games.asked)
         check('no errors around joining', [e for e in errors if '404' not in e] == [], errors)
+        page.context.close()
+
+        # ---- ending games that were left running
+        games, errors = Games(), []
+        page = new_page(browser, games, errors=errors)
+        page.goto(base); page.wait_for_load_state('networkidle')
+        page.click('#manage-open'); page.wait_for_selector('#manage[open]')
+        check('manage: asks for the PIN and wakes nothing', page.is_visible('#man-pin') and page.is_hidden('#man-look') and sum(games.knocks.values()) == 0)
+        room = lambda code, **kw: dict({'code': code, 'names': ['Ann', 'Ben'], 'players': 2, 'here': 0, 'bots': 0, 'screens': 1, 'started': True, 'idle': 130}, **kw)
+        games.running = {'clue-4fcu.onrender.com': [room('CKLM'), room('CXYZ', here=2, screens=1, bots=1, idle=0, started=False)],
+                         'bingo-9asx.onrender.com': [room('BXYZ', names=[], players=0, screens=0, idle=40)],
+                         'feudnight.onrender.com': 'unset', 'friend-monopoly.onrender.com': None}
+        for host in ('friends-wild.onrender.com', 'friend-code.onrender.com'): games.mode[host] = 'dead'
+        page.fill('#man-pin', '1111'); page.keyboard.press('Enter')
+        page.click('#man-all'); page.wait_for_function("document.getElementById('man-err').textContent")
+        check('manage: a wrong PIN goes back to the PIN, and was tried on one game, not all', page.inner_text('#man-err') == 'That’s not the PIN.' and page.is_visible('#man-pin') and len([a for a in games.admin if a[0] not in ('feudnight.onrender.com', 'friend-monopoly.onrender.com')]) == 1, games.admin)
+        page.fill('#man-pin', '2468'); page.keyboard.press('Enter')
+        page.locator('#man-games .joingame', has_text='Friends Wild').click()
+        page.wait_for_function("/asleep/.test(document.getElementById('man-status').textContent)")
+        check('manage: a sleeping game has nothing running', page.inner_text('#man-status') == 'Friends Wild is asleep, so nothing is running in it.')
+        page.click('#man-all'); page.wait_for_function("/open right now/.test(document.getElementById('man-status').textContent)")
+        check('manage: every open room is listed', page.inner_text('#man-status') == '3 games open right now.' and page.locator('.manroom').count() == 3, page.inner_text('#man-status'))
+        words = page.inner_text('#man-found')
+        check('manage: says who is in and how long it has been quiet', 'Ann, Ben + 1 bot' in words and 'Playing · quiet for 2 hours · 1 screen connected' in words and 'In the lobby · active now · 2 phones and 1 screen connected' in words and 'nobody connected' in words, words)
+        rest = page.inner_text('#man-rest')
+        check('manage: names the games it can\'t manage', 'No admin PIN is set on Render for Friend Feud' in rest and 'Couldn’t check Friend Monopoly' in rest and 'Nothing is running in the other' in rest, rest)
+        page.evaluate("document.getElementById('manage').scrollTop = 0"); page.wait_for_timeout(250); page.screenshot(path=str(SHOTS / 'desktop-manage.png'))
+        end = page.locator('.manroom', has_text='CKLM').locator('button')
+        end.click(); page.wait_for_timeout(100)
+        check('manage: the first tap only asks', end.inner_text() == 'Sure?' and len(games.running['clue-4fcu.onrender.com']) == 2)
+        end.click(); page.wait_for_function("document.getElementById('man-status').textContent === 'Ended 1 game.'")
+        check('manage: the second tap ends that room only', [r['code'] for r in games.running['clue-4fcu.onrender.com']] == ['CXYZ'] and 'CKLM' not in page.inner_text('#man-found') and page.locator('.manroom').count() == 2)
+        every = page.locator('#man-found > .btn'); every.click(); every.click()
+        page.wait_for_function("document.getElementById('man-status').textContent === 'Ended 2 games.'")
+        check('manage: all of them at once', games.running['clue-4fcu.onrender.com'] == [] and games.running['bingo-9asx.onrender.com'] == [] and page.locator('.manroom').count() == 0)
+        check('manage: the PIN is not kept', page.evaluate("!JSON.stringify(Object.assign({}, localStorage, sessionStorage)).includes('2468') && !location.href.includes('2468') && !document.getElementById('man-pin').value"))
+        page.keyboard.press('Escape'); page.click('#manage-open')
+        check('manage: closing it asks for the PIN again', page.is_visible('#man-pin') and page.is_hidden('#man-look'))
+        check('manage: the hidden game was never asked', not [a for a in games.admin if 'spicy' in a[0]] and 'spicy-bingo.onrender.com' not in games.knocks)
+        check('manage: no errors', [e for e in errors if '404' not in e and '502' not in e and 'CORS' not in e and 'ERR_FAILED' not in e] == [], errors)
         page.context.close()
 
         # ---- the hidden game behind the lock
