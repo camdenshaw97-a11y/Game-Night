@@ -278,6 +278,14 @@ dialog[open] { animation: lift .18s ease-out; }
 .manroom div { min-width: 0; }
 .manroom span { display: block; overflow-wrap: anywhere; line-height: 1.35; }
 .manwho { font-weight: 700; }
+#man-found .manone { display: inline-block; margin-right: .7rem; }
+#man-found .manone.on::before, .manlive::before { content: ''; display: inline-block; width: .55em; height: .55em; margin-right: .4em; border-radius: 50%; background: #4bd37b; }
+#man-found .manone.gone { color: var(--soft); font-weight: 500; }
+.manone .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.manlive { margin: -.7rem 0 1rem; color: var(--soft); }
+.manlive[hidden], #man-more[hidden] { display: none; }
+.manlive.off::before { background: var(--muted); }
+.manlive .footlink { margin-left: .4rem; color: var(--text); }
 .mannow { color: var(--soft); font-weight: 500; font-size: .95rem; }
 .manroom .btn { width: auto; min-width: 5.5rem; min-height: 2.9rem; }
 #man-found > .btn { margin-bottom: 1rem; }

@@ -218,7 +218,7 @@
       <form method="dialog"><button class="btn plx" aria-label="Close">Close</button></form>
     </div>
     <div id="man-start">
-      <p class="pinnote">See which games are open and end old ones that got left running.</p>
+      <p class="pinnote">See who’s playing what right now, and end old games that got left running.</p>
       <form class="joinform" id="man-form" autocomplete="off" novalidate>
         <label for="man-pin">Admin PIN</label>
         <div class="joinfield">
@@ -230,10 +230,11 @@
     </div>
     <div id="man-look" hidden>
       <p class="manstatus" id="man-status" role="status"></p>
+      <p class="manlive" id="man-live" hidden><span id="man-fresh"></span> <button class="footlink" id="man-more" type="button" hidden>Keep watching</button></p>
       <div id="man-found"></div>
       <div id="man-rest"></div>
       <button class="btn main" id="man-all" type="button">Check every game</button>
-      <p class="hint">This wakes every game for about 15 minutes, which uses some of the free monthly hours. If you know which one is stuck, check just that one.</p>
+      <p class="hint">The list then keeps itself up to date for 10 minutes. This wakes every game for about 25 minutes, which uses some of the free monthly hours. If you know which one is stuck, check just that one.</p>
       <p class="joinor">Check one game</p>
       <div class="joinlist" id="man-games"></div>
     </div>

@@ -675,8 +675,11 @@
     var AWAKE_MS = 8000;         // no answer by now: it was asleep
     var ANSWER_MS = 15000;       // how long an awake game may take to list or end its rooms
     var SURE_MS = 6000;          // how long "tap again to end" stays up
+    var LIVE_MS = 10000;         // live view: how often a game with open rooms is asked again
+    var REST_MS = 60000;         // and one with nothing open, to catch a game that has just started
+    var WATCH_MS = 10 * 60000;   // then it stops by itself: watching keeps free servers awake
     var mv = null;               // this look: { pin, run, found: game id -> { game, state, rooms, note } }
-    var manSay = function (t) { $('man-status').textContent = t || ''; };
+    var manSay = function (t) { if ($('man-status').textContent !== (t || '')) $('man-status').textContent = t || ''; };
     var manErr = function (t) { $('man-err').textContent = t || ''; };
     var manName = function (g) { return g.box || g.name; };
     var plural = function (n, one) { return n + ' ' + one + (n === 1 ? '' : 's'); };
@@ -700,8 +703,8 @@
     };
 
     var manReset = function (err) {
-      if (mv) mv.run = null;
-      mv = null;
+      if (mv) { mv.run = null; clearInterval(mv.timer); }
+      mv = null; $('man-live').hidden = true;
       $('man-pin').value = ''; manErr(err); manSay('');
       $('man-found').innerHTML = ''; $('man-rest').innerHTML = '';
       $('man-start').hidden = false; $('man-look').hidden = true;
@@ -711,15 +714,17 @@
     var manLook = function (games) {
       var run = {}, mine = mv, sure = false, line = Promise.resolve(), left = games.length;
       mine.run = run; mine.found = {}; mine.size = games.length;
+      clearInterval(mine.timer); mine.until = Date.now() + WATCH_MS; mine.last = 0;
+      mine.timer = setInterval(manTick, 1000);
       games.forEach(function (g) { mine.found[g.id] = { game: g, state: 'asking', rooms: [] }; });
       drawMan();
       var still = function () { return mv === mine && mine.run === run; };
       var put = function (g, d) {
         if (!still()) return;
         var f = mine.found[g.id];
-        if (d.ok) { f.state = 'ok'; f.rooms = d.rooms || []; }
+        if (d.ok) { f.state = 'ok'; f.rooms = d.rooms || []; mine.last = Date.now(); }
         else f.state = d.why;
-        left--; drawMan();
+        f.at = Date.now(); left--; drawMan();
       };
       var ask = function (g) {
         return manAsk(g, 'rooms', { pin: mine.pin }).then(function (d) {
@@ -743,6 +748,46 @@
       });
     };
 
+    // The live view. Once a second: ask again whoever is due, and say how fresh the list is.
+    // Nothing is asked while this page is out of sight, or once the watch is over.
+    var manTick = function () {
+      var mine = mv;
+      if (!mine || !mine.found) return;
+      var all = Object.keys(mine.found).map(function (id) { return mine.found[id]; });
+      if (all.some(function (f) { return f.state === 'asking'; })) return;
+      var now = Date.now(), over = now > mine.until;
+      if (!over && !document.hidden) all.forEach(function (f) {
+        if (f.busy || f.state === 'unset' || f.state === 'wait' || now - f.at < (f.rooms.length ? LIVE_MS : REST_MS)) return;
+        f.busy = true;
+        manAsk(f.game, 'rooms', { pin: mine.pin }).then(function (d) {
+          f.busy = false; f.at = Date.now();
+          if (mv !== mine || mine.found[f.game.id] !== f) return;
+          if (f.ending) return;                              // that answer will be the newer one
+          if (d.ok) { f.state = 'ok'; f.rooms = d.rooms || []; f.note = ''; mine.last = f.at; }
+          else if (d.why === 'pin') return manReset('That’s not the PIN.');
+          else if (f.rooms.length) f.note = 'Couldn’t reach it just now, so this may be out of date.';
+          drawLive();
+        });
+      });
+      var ago = Math.round((now - mine.last) / 1000), live = $('man-live');
+      live.hidden = !mine.last; live.classList.toggle('off', over);
+      $('man-fresh').textContent = over ? 'Paused. This list is from ' + plural(Math.max(1, Math.round(ago / 60)), 'minute') + ' ago.'
+        : 'Live, updated ' + (ago < 3 ? 'just now' : ago + ' seconds ago');
+      $('man-more').hidden = !over;
+    };
+    // Redraws without pulling a button out from under a finger.
+    var drawLive = function () {
+      var found = $('man-found'), on = document.activeElement;
+      if (found.querySelector('.sure')) return;
+      var label = found.contains(on) ? on.getAttribute('aria-label') || on.textContent : '';
+      drawMan();
+      if (label) [].some.call(found.querySelectorAll('button'), function (b) {
+        if ((b.getAttribute('aria-label') || b.textContent) !== label) return false;
+        b.focus({ preventScroll: true }); return true;
+      });
+    };
+    $('man-more').addEventListener('click', function () { if (mv) { mv.until = Date.now() + WATCH_MS; manTick(); } });
+
     // "Tap again" before anything is ended: there is no undo.
     var twice = function (b, sureText, run) {
       var plain = b.textContent, t = null;
@@ -759,7 +804,9 @@
     };
     var manEnd = function (g, codes) {
       var mine = mv, f = mine.found[g.id];
+      f.ending = (f.ending || 0) + 1;
       return manAsk(g, 'end', { pin: mine.pin, codes: codes }).then(function (d) {
+        f.ending--; f.at = Date.now();
         if (mv !== mine || mine.found[g.id] !== f) return 0;
         if (!d.ok) { f.note = d.why === 'wait' ? 'Too many wrong PINs. Wait ten minutes.' : 'Couldn’t reach it. Try again.'; return 0; }
         f.note = ''; f.rooms = d.rooms || [];
@@ -769,16 +816,24 @@
     var ended = function (n) { manSay(n ? 'Ended ' + plural(n, 'game') + '.' : 'Nothing was ended.'); };
 
     var quiet = function (min) { return min < 1 ? 'active now' : min < 60 ? 'quiet for ' + min + ' min' : 'quiet for ' + plural(Math.round(min / 60), 'hour'); };
+    // Everyone in the room, each marked connected or gone. A game on an older build only says how many are connected.
     var roomWho = function (r) {
-      var names = (r.names || []).slice(0, 6).join(', '), more = r.players - Math.min(6, (r.names || []).length);
-      var who = r.players ? names + (more > 0 ? ' and ' + more + ' more' : '') : 'No players';
-      if (r.bots) who += ' + ' + plural(r.bots, 'bot');
-      return who;
+      var line = make('span', 'manwho'), names = r.names || [];
+      var who = r.who || names.map(function (n) { return { n: n, on: r.here >= r.players ? true : r.here ? null : false }; });
+      who.slice(0, 12).forEach(function (w) {
+        var one = make('span', 'manone' + (w.on ? ' on' : w.on === false ? ' gone' : ''), w.n);
+        if (w.on !== null) one.appendChild(make('i', 'sr', w.on ? ' (connected)' : ' (gone)'));
+        line.appendChild(one); line.appendChild(document.createTextNode(' '));
+      });
+      if (r.players > Math.min(12, who.length)) line.appendChild(make('span', 'manone', '+ ' + (r.players - Math.min(12, who.length)) + ' more'));
+      if (!r.players) line.appendChild(make('span', 'manone', 'No players'));
+      if (r.bots) line.appendChild(make('span', 'manone', '+ ' + plural(r.bots, 'bot')));
+      return line;
     };
     var roomNow = function (r) {
       var on = r.here + r.screens;
-      return (r.started ? 'Playing' : 'In the lobby') + ' · ' + quiet(r.idle) + ' · ' +
-        (on ? [r.here ? plural(r.here, 'phone') : '', r.screens ? plural(r.screens, 'screen') : ''].filter(Boolean).join(' and ') + ' connected' : 'nobody connected');
+      return (!on ? 'Left open' : r.started ? 'Playing' : 'In the lobby') + ' · ' + quiet(r.idle) + ' · ' +
+        (on ? (r.players ? r.here + ' of ' + r.players + ' connected' : 'nobody has joined') + (r.screens ? ', ' + plural(r.screens, 'screen') : '') : 'nobody connected');
     };
     var namesOf = function (list) { return list.map(function (f) { return manName(f.game); }).join(', '); };
 
@@ -789,6 +844,9 @@
       var busy = by('asking').length, on = by('ok').filter(function (f) { return f.rooms.length; });
       var count = on.reduce(function (n, f) { return n + f.rooms.length; }, 0);
       var found = $('man-found'), rest = $('man-rest'), one = all.length === 1 ? all[0] : null;
+      var people = on.reduce(function (n, f) { return n + f.rooms.reduce(function (m, r) { return m + r.here; }, 0); }, 0);
+      var heads = function (f) { return f.rooms.reduce(function (m, r) { return m + r.here; }, 0); };
+      on.sort(function (a, b) { return heads(b) - heads(a); });     // where the people are comes first
       found.innerHTML = ''; rest.innerHTML = '';
 
       on.forEach(function (f) {
@@ -797,7 +855,7 @@
         f.rooms.forEach(function (r) {
           var row = make('div', 'manroom'), words = make('div');
           row.appendChild(make('b', null, r.code));
-          words.appendChild(make('span', 'manwho', roomWho(r)));
+          words.appendChild(roomWho(r));
           words.appendChild(make('span', 'mannow', roomNow(r)));
           row.appendChild(words);
           var b = make('button', 'btn danger', 'End'); b.type = 'button';
@@ -818,7 +876,7 @@
       }
 
       if (busy) manSay(one ? 'Checking ' + manName(one.game) + '.' : 'Checking. ' + busy + ' of ' + all.length + ' still to answer.');
-      else if (count) manSay(plural(count, 'game') + ' open right now.');
+      else if (count) manSay((people ? plural(people, 'person').replace('persons', 'people') : 'Nobody') + ' playing right now, ' + plural(count, 'game') + ' open.');
       else if (one && one.state === 'asleep') manSay(manName(one.game) + ' is asleep, so nothing is running in it.');
       else if (one && one.state === 'ok') manSay('Nothing is running in ' + manName(one.game) + '.');
       else manSay(one || by('unset').length + by('wait').length + by('lost').length ? '' : 'Nothing is running.');

@@ -9,6 +9,9 @@ in small print at the bottom of the page. Times are Pacific.
 - "Manage running games" at the bottom of the page. With the admin PIN it shows the rooms open in any game:
   the code, who is in, how long it has been quiet. End one, or all of them. Ending takes a second tap,
   because it can't be undone.
+- It is a live view of who's playing what: each open game with its players by name, a green dot on everyone
+  connected right now, refreshed every 10 seconds. It stops after 10 minutes (tap Keep watching) so it
+  doesn't keep the free servers awake all night.
 - Every TV and phone in an ended room shows "This game was ended" and forgets it, so it can't come back.
 - Check one game, or every game at once. A game that is asleep has nothing running, so it never waits for
   one to wake.
