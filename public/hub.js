@@ -17,7 +17,7 @@
     try { if (window.top.document.getElementById('cast')) { window.top.location.replace('./'); return; } } catch (e) { /* framed by someone else */ }
   }
 
-  var VERSION = '1.36.1';
+  var VERSION = '1.37.0';
   var GAMES = window.GAMES || [];
 
   var TRY_MS = 25000;        // how long one knock on the door may take before knocking again
@@ -725,7 +725,7 @@
       var put = function (g, d) {
         if (!still()) return;
         var f = mine.found[g.id];
-        if (d.ok) { f.state = 'ok'; f.rooms = d.rooms || []; mine.last = Date.now(); }
+        if (d.ok) { f.state = 'ok'; f.rooms = d.rooms || []; f.watch = !!d.watch; mine.last = Date.now(); }
         else f.state = d.why;
         f.at = Date.now(); left--;
         if (d.why === 'pin') no++;
@@ -771,7 +771,7 @@
           f.busy = false; f.at = Date.now();
           if (mv !== mine || mine.found[f.game.id] !== f) return;
           if (f.ending) return;                              // that answer will be the newer one
-          if (d.ok) { f.state = 'ok'; f.rooms = d.rooms || []; f.note = ''; mine.last = f.at; }
+          if (d.ok) { f.state = 'ok'; f.rooms = d.rooms || []; f.watch = !!d.watch; f.note = ''; mine.last = f.at; }
           else if (d.why === 'pin') { f.state = 'pin'; f.rooms = []; }
           else if (f.rooms.length) f.note = 'Couldn’t reach it just now, so this may be out of date.';
           drawLive();
@@ -823,6 +823,33 @@
     };
     var ended = function (n) { manSay(n ? 'Ended ' + plural(n, 'game') + '.' : 'Nothing was ended.'); };
 
+    // Watching a room: the game's own TV page in a frame, told by ?watch= to only look (ended.js in every game).
+    // It is laid out at a TV's size and shrunk to fit. frame=view is what keeps the setup guide away.
+    // The frame can't be touched, and isn't allowed to play sound.
+    var watchDlg = $('watch'), seen = $('watch-frame'), eye = null, slow = null;
+    var fitWatch = function () {
+      var box = $('watch-pic'), k = Math.min(box.clientWidth / 1280, box.clientHeight / 720);
+      if (!eye || !k) return;
+      seen.style.transform = 'translate(' + (box.clientWidth - 1280 * k) / 2 + 'px,' + (box.clientHeight - 720 * k) / 2 + 'px) scale(' + k + ')';
+    };
+    var watchSay = function (t) { $('watch-msg').textContent = t; $('watch-wait').hidden = !t; };
+    var watchRoom = function (g, code) {
+      eye = { game: g, code: code };
+      $('watch-h').textContent = manName(g) + ' · ' + code;
+      watchSay('Opening the game');
+      clearTimeout(slow); slow = setTimeout(function () { watchSay('Couldn’t open it. Stop watching, then try again.'); }, 20000);
+      seen.src = g.url + (g.tv || '/tv') + '?watch=' + code + '&code=' + code + '&frame=view';
+      watchDlg.showModal(); fitWatch();
+    };
+    window.addEventListener('message', function (e) {
+      if (!eye || e.source !== seen.contentWindow || !e.data || e.data.code !== eye.code) return;
+      if (e.data.gnWatch === 'on') { clearTimeout(slow); watchSay(''); }
+      if (e.data.gnWatch === 'gone') { clearTimeout(slow); watchSay('This game isn’t running any more.'); }
+    });
+    window.addEventListener('resize', fitWatch);
+    $('watch-stop').addEventListener('click', function () { watchDlg.close(); });
+    watchDlg.addEventListener('close', function () { eye = null; clearTimeout(slow); seen.src = 'about:blank'; });
+
     var quiet = function (min) { return min < 1 ? 'active now' : min < 60 ? 'quiet for ' + min + ' min' : 'quiet for ' + plural(Math.round(min / 60), 'hour'); };
     // Everyone in the room, each marked connected or gone. A game on an older build only says how many are connected.
     var roomWho = function (r) {
@@ -869,7 +896,14 @@
           var b = make('button', 'btn danger', 'End'); b.type = 'button';
           b.setAttribute('aria-label', 'End ' + manName(f.game) + ' room ' + r.code);
           twice(b, 'Sure?', function () { manEnd(f.game, [r.code]).then(function (n) { if (mv) { drawMan(); ended(n); } }); });
-          row.appendChild(b); card.appendChild(row);
+          var acts = make('p', 'manacts');
+          if (f.watch) {
+            var see = make('button', 'btn', 'Watch'); see.type = 'button';
+            see.setAttribute('aria-label', 'Watch ' + manName(f.game) + ' room ' + r.code);
+            see.addEventListener('click', function () { watchRoom(f.game, r.code); });
+            acts.appendChild(see);
+          }
+          acts.appendChild(b); row.appendChild(acts); card.appendChild(row);
         });
         if (f.note) card.appendChild(make('p', 'mannote', f.note));
         found.appendChild(card);
