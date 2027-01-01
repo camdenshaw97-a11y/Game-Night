@@ -17,7 +17,7 @@
     try { if (window.top.document.getElementById('cast')) { window.top.location.replace('./'); return; } } catch (e) { /* framed by someone else */ }
   }
 
-  var VERSION = '1.35.0';
+  var VERSION = '1.36.0';
   var GAMES = window.GAMES || [];
 
   var TRY_MS = 25000;        // how long one knock on the door may take before knocking again
@@ -660,6 +660,260 @@
     if (document.readyState === 'complete') shareFromLink(); else window.addEventListener('load', shareFromLink);
     if (window.matchMedia) { var mq = matchMedia('(display-mode: standalone)'); if (mq.addEventListener) mq.addEventListener('change', drawShare); }
     drawShare();
+  }
+
+  /* ------------------------------------------------- manage running games */
+
+  // For the host: see which rooms are open in the games, and end old ones that got left running.
+  // Each game's own server checks the admin PIN (the same one its admin panel uses) and ends the
+  // room; the PIN is kept only while this box is open and never saved. The hidden game isn't here.
+  //
+  // A game that is asleep has no rooms, since they live in its memory. So nothing here waits for a
+  // game to wake up: one that doesn't answer within a few seconds was asleep, and has nothing running.
+  var manDlg = $('manage');
+  if (manDlg) {
+    var AWAKE_MS = 8000;         // no answer by now: it was asleep
+    var ANSWER_MS = 15000;       // how long an awake game may take to list or end its rooms
+    var SURE_MS = 6000;          // how long "tap again to end" stays up
+    var LIVE_MS = 10000;         // live view: how often a game with open rooms is asked again
+    var REST_MS = 60000;         // and one with nothing open, to catch a game that has just started
+    var WATCH_MS = 10 * 60000;   // then it stops by itself: watching keeps free servers awake
+    var mv = null;               // this look: { pin, run, found: game id -> { game, state, rooms, note } }
+    var manSay = function (t) { if ($('man-status').textContent !== (t || '')) $('man-status').textContent = t || ''; };
+    var manErr = function (t) { $('man-err').textContent = t || ''; };
+    var manName = function (g) { return g.box || g.name; };
+    var plural = function (n, one) { return n + ' ' + one + (n === 1 ? '' : 's'); };
+
+    var manAsk = function (g, what, body) {
+      var ctl = window.AbortController ? new AbortController() : null;
+      var guard = setTimeout(function () { if (ctl) ctl.abort(); }, ANSWER_MS);
+      return fetch(g.url + '/admin/' + what, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { clearTimeout(guard); return d && typeof d === 'object' ? d : { ok: false, why: 'lost' }; },
+              function () { clearTimeout(guard); return { ok: false, why: 'lost' }; });
+    };
+    // One knock, no second try: is this game up right now?
+    var isAwake = function (g) {
+      return new Promise(function (done) {
+        var img = new Image(), t = setTimeout(function () { done(false); }, AWAKE_MS);
+        img.onload = function () { clearTimeout(t); seenAwake[g.id] = Date.now(); done(true); };
+        img.onerror = function () { clearTimeout(t); done(false); };
+        img.src = g.url + '/qr.svg?u=hub&t=' + Date.now();
+      });
+    };
+
+    var manReset = function (err) {
+      if (mv) { mv.run = null; clearInterval(mv.timer); }
+      mv = null; $('man-live').hidden = true;
+      $('man-pin').value = ''; manErr(err); manSay('');
+      $('man-found').innerHTML = ''; $('man-rest').innerHTML = '';
+      $('man-start').hidden = false; $('man-look').hidden = true;
+    };
+
+    // Looks at these games. The PIN is tried on one game first, so a wrong one counts once, not once per game.
+    var manLook = function (games) {
+      var run = {}, mine = mv, sure = false, line = Promise.resolve(), left = games.length;
+      mine.run = run; mine.found = {}; mine.size = games.length;
+      clearInterval(mine.timer); mine.until = Date.now() + WATCH_MS; mine.last = 0;
+      mine.timer = setInterval(manTick, 1000);
+      games.forEach(function (g) { mine.found[g.id] = { game: g, state: 'asking', rooms: [] }; });
+      drawMan();
+      var still = function () { return mv === mine && mine.run === run; };
+      var put = function (g, d) {
+        if (!still()) return;
+        var f = mine.found[g.id];
+        if (d.ok) { f.state = 'ok'; f.rooms = d.rooms || []; mine.last = Date.now(); }
+        else f.state = d.why;
+        f.at = Date.now(); left--; drawMan();
+      };
+      var ask = function (g) {
+        return manAsk(g, 'rooms', { pin: mine.pin }).then(function (d) {
+          if (!still()) return;
+          if (d.why === 'pin') { manReset('That’s not the PIN.'); $('man-pin').focus(); return; }
+          if (d.ok) sure = true;
+          put(g, d);
+        });
+      };
+      games.forEach(function (g) {
+        isAwake(g).then(function (up) {
+          if (!still()) return;
+          if (!up) return put(g, { ok: false, why: 'asleep' });
+          if (sure) return ask(g);
+          line = line.then(function () {
+            if (!still()) return;
+            var a = ask(g);
+            return sure ? null : a;
+          });
+        });
+      });
+    };
+
+    // The live view. Once a second: ask again whoever is due, and say how fresh the list is.
+    // Nothing is asked while this page is out of sight, or once the watch is over.
+    var manTick = function () {
+      var mine = mv;
+      if (!mine || !mine.found) return;
+      var all = Object.keys(mine.found).map(function (id) { return mine.found[id]; });
+      if (all.some(function (f) { return f.state === 'asking'; })) return;
+      var now = Date.now(), over = now > mine.until;
+      if (!over && !document.hidden) all.forEach(function (f) {
+        if (f.busy || f.state === 'unset' || f.state === 'wait' || now - f.at < (f.rooms.length ? LIVE_MS : REST_MS)) return;
+        f.busy = true;
+        manAsk(f.game, 'rooms', { pin: mine.pin }).then(function (d) {
+          f.busy = false; f.at = Date.now();
+          if (mv !== mine || mine.found[f.game.id] !== f) return;
+          if (f.ending) return;                              // that answer will be the newer one
+          if (d.ok) { f.state = 'ok'; f.rooms = d.rooms || []; f.note = ''; mine.last = f.at; }
+          else if (d.why === 'pin') return manReset('That’s not the PIN.');
+          else if (f.rooms.length) f.note = 'Couldn’t reach it just now, so this may be out of date.';
+          drawLive();
+        });
+      });
+      var ago = Math.round((now - mine.last) / 1000), live = $('man-live');
+      live.hidden = !mine.last; live.classList.toggle('off', over);
+      $('man-fresh').textContent = over ? 'Paused. This list is from ' + plural(Math.max(1, Math.round(ago / 60)), 'minute') + ' ago.'
+        : 'Live, updated ' + (ago < 3 ? 'just now' : ago + ' seconds ago');
+      $('man-more').hidden = !over;
+    };
+    // Redraws without pulling a button out from under a finger.
+    var drawLive = function () {
+      var found = $('man-found'), on = document.activeElement;
+      if (found.querySelector('.sure')) return;
+      var label = found.contains(on) ? on.getAttribute('aria-label') || on.textContent : '';
+      drawMan();
+      if (label) [].some.call(found.querySelectorAll('button'), function (b) {
+        if ((b.getAttribute('aria-label') || b.textContent) !== label) return false;
+        b.focus({ preventScroll: true }); return true;
+      });
+    };
+    $('man-more').addEventListener('click', function () { if (mv) { mv.until = Date.now() + WATCH_MS; manTick(); } });
+
+    // "Tap again" before anything is ended: there is no undo.
+    var twice = function (b, sureText, run) {
+      var plain = b.textContent, t = null;
+      b.addEventListener('click', function () {
+        if (b.disabled) return;
+        if (!t) {
+          b.textContent = sureText; b.classList.add('sure');
+          t = setTimeout(function () { t = null; b.textContent = plain; b.classList.remove('sure'); }, SURE_MS);
+          return;
+        }
+        clearTimeout(t); t = null;
+        b.disabled = true; b.textContent = 'Ending'; run();
+      });
+    };
+    var manEnd = function (g, codes) {
+      var mine = mv, f = mine.found[g.id];
+      f.ending = (f.ending || 0) + 1;
+      return manAsk(g, 'end', { pin: mine.pin, codes: codes }).then(function (d) {
+        f.ending--; f.at = Date.now();
+        if (mv !== mine || mine.found[g.id] !== f) return 0;
+        if (!d.ok) { f.note = d.why === 'wait' ? 'Too many wrong PINs. Wait ten minutes.' : 'Couldn’t reach it. Try again.'; return 0; }
+        f.note = ''; f.rooms = d.rooms || [];
+        return (d.ended || []).length;
+      });
+    };
+    var ended = function (n) { manSay(n ? 'Ended ' + plural(n, 'game') + '.' : 'Nothing was ended.'); };
+
+    var quiet = function (min) { return min < 1 ? 'active now' : min < 60 ? 'quiet for ' + min + ' min' : 'quiet for ' + plural(Math.round(min / 60), 'hour'); };
+    // Everyone in the room, each marked connected or gone. A game on an older build only says how many are connected.
+    var roomWho = function (r) {
+      var line = make('span', 'manwho'), names = r.names || [];
+      var who = r.who || names.map(function (n) { return { n: n, on: r.here >= r.players ? true : r.here ? null : false }; });
+      who.slice(0, 12).forEach(function (w) {
+        var one = make('span', 'manone' + (w.on ? ' on' : w.on === false ? ' gone' : ''), w.n);
+        if (w.on !== null) one.appendChild(make('i', 'sr', w.on ? ' (connected)' : ' (gone)'));
+        line.appendChild(one); line.appendChild(document.createTextNode(' '));
+      });
+      if (r.players > Math.min(12, who.length)) line.appendChild(make('span', 'manone', '+ ' + (r.players - Math.min(12, who.length)) + ' more'));
+      if (!r.players) line.appendChild(make('span', 'manone', 'No players'));
+      if (r.bots) line.appendChild(make('span', 'manone', '+ ' + plural(r.bots, 'bot')));
+      return line;
+    };
+    var roomNow = function (r) {
+      var on = r.here + r.screens;
+      return (!on ? 'Left open' : r.started ? 'Playing' : 'In the lobby') + ' · ' + quiet(r.idle) + ' · ' +
+        (on ? (r.players ? r.here + ' of ' + r.players + ' connected' : 'nobody has joined') + (r.screens ? ', ' + plural(r.screens, 'screen') : '') : 'nobody connected');
+    };
+    var namesOf = function (list) { return list.map(function (f) { return manName(f.game); }).join(', '); };
+
+    var drawMan = function () {
+      if (!mv || !mv.found) return;
+      var all = Object.keys(mv.found).map(function (id) { return mv.found[id]; });
+      var by = function (state) { return all.filter(function (f) { return f.state === state; }); };
+      var busy = by('asking').length, on = by('ok').filter(function (f) { return f.rooms.length; });
+      var count = on.reduce(function (n, f) { return n + f.rooms.length; }, 0);
+      var found = $('man-found'), rest = $('man-rest'), one = all.length === 1 ? all[0] : null;
+      var people = on.reduce(function (n, f) { return n + f.rooms.reduce(function (m, r) { return m + r.here; }, 0); }, 0);
+      var heads = function (f) { return f.rooms.reduce(function (m, r) { return m + r.here; }, 0); };
+      on.sort(function (a, b) { return heads(b) - heads(a); });     // where the people are comes first
+      found.innerHTML = ''; rest.innerHTML = '';
+
+      on.forEach(function (f) {
+        var card = make('section', 'mangame'); paint(card, f.game.look);
+        card.appendChild(make('h3', null, manName(f.game)));
+        f.rooms.forEach(function (r) {
+          var row = make('div', 'manroom'), words = make('div');
+          row.appendChild(make('b', null, r.code));
+          words.appendChild(roomWho(r));
+          words.appendChild(make('span', 'mannow', roomNow(r)));
+          row.appendChild(words);
+          var b = make('button', 'btn danger', 'End'); b.type = 'button';
+          b.setAttribute('aria-label', 'End ' + manName(f.game) + ' room ' + r.code);
+          twice(b, 'Sure?', function () { manEnd(f.game, [r.code]).then(function (n) { if (mv) { drawMan(); ended(n); } }); });
+          row.appendChild(b); card.appendChild(row);
+        });
+        if (f.note) card.appendChild(make('p', 'mannote', f.note));
+        found.appendChild(card);
+      });
+      if (count > 1 && !busy) {
+        var every = make('button', 'btn danger', 'End all ' + count + ' games'); every.type = 'button';
+        twice(every, 'Tap again to end all ' + count, function () {
+          Promise.all(on.map(function (f) { return manEnd(f.game, f.rooms.map(function (r) { return r.code; })); }))
+            .then(function (n) { if (mv) { drawMan(); ended(n.reduce(function (a, b) { return a + b; }, 0)); } });
+        });
+        found.appendChild(every);
+      }
+
+      if (busy) manSay(one ? 'Checking ' + manName(one.game) + '.' : 'Checking. ' + busy + ' of ' + all.length + ' still to answer.');
+      else if (count) manSay((people ? plural(people, 'person').replace('persons', 'people') : 'Nobody') + ' playing right now, ' + plural(count, 'game') + ' open.');
+      else if (one && one.state === 'asleep') manSay(manName(one.game) + ' is asleep, so nothing is running in it.');
+      else if (one && one.state === 'ok') manSay('Nothing is running in ' + manName(one.game) + '.');
+      else manSay(one || by('unset').length + by('wait').length + by('lost').length ? '' : 'Nothing is running.');
+
+      var say = function (list, text) { if (list.length) rest.appendChild(make('p', 'mannote', text)); };
+      if (!busy) {
+        say(by('unset'), 'No admin PIN is set on Render for ' + namesOf(by('unset')) + ', so ' + (by('unset').length === 1 ? 'it' : 'they') + ' can’t be checked or ended from here.');
+        say(by('wait'), 'Too many wrong PINs on ' + namesOf(by('wait')) + '. Wait ten minutes.');
+        say(by('lost'), 'Couldn’t check ' + namesOf(by('lost')) + '. Try again in a minute.');
+        var none = all.length - on.length - by('unset').length - by('wait').length - by('lost').length;
+        if (!one && none && all.length !== none) say([1], 'Nothing is running in the other ' + plural(none, 'game') + '.');
+      }
+    };
+
+    var manList = $('man-games');
+    GAMES.forEach(function (g) {
+      var b = make('button', 'joingame'); b.type = 'button';
+      paint(b, g.look);
+      if (g.look && g.look.art) { var im = make('img'); im.src = g.look.art; im.alt = ''; im.width = 30; im.height = 30; b.appendChild(im); }
+      b.appendChild(make('span', null, manName(g)));
+      b.addEventListener('click', function () { manLook([g]); manDlg.scrollTop = 0; });
+      manList.appendChild(b);
+    });
+    $('man-all').addEventListener('click', function () { manLook(GAMES); });
+    $('man-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var pin = $('man-pin').value.trim();
+      if (!pin) return manErr('Type the admin PIN first.');
+      manErr(''); mv = { pin: pin, run: null, found: null };
+      $('man-pin').value = '';
+      $('man-start').hidden = true; $('man-look').hidden = false;
+      $('man-all').focus();
+    });
+    var openMan = function () { manReset(''); if (!manDlg.open) manDlg.showModal(); $('man-pin').focus(); };
+    $('manage-open').addEventListener('click', openMan);
+    manDlg.addEventListener('close', function () { manReset(''); });
+    manDlg.addEventListener('click', function (e) { if (e.target === manDlg) manDlg.close(); });
   }
 
   /* ---------------------------------------------------- the hidden game */

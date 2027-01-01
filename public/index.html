@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="Game Night">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=1.35.0">
+<link rel="stylesheet" href="style.css?v=1.36.0">
 </head>
 <body>
 
@@ -90,6 +90,7 @@
 
 <footer class="foot">
   <span>Game Night</span> <span id="ver"></span>
+  <button class="footlink" id="manage-open" type="button">Manage running games</button>
   <button class="keyhole" id="keyhole" type="button" aria-label="Members only">🔒</button>
 </footer>
 
@@ -210,6 +211,36 @@
   </div>
 </dialog>
 
+<dialog id="manage" aria-labelledby="man-h">
+  <div class="inside">
+    <div class="pltop">
+      <h2 class="pinhead" id="man-h">Running games</h2>
+      <form method="dialog"><button class="btn plx" aria-label="Close">Close</button></form>
+    </div>
+    <div id="man-start">
+      <p class="pinnote">See who’s playing what right now, and end old games that got left running.</p>
+      <form class="joinform" id="man-form" autocomplete="off" novalidate>
+        <label for="man-pin">Admin PIN</label>
+        <div class="joinfield">
+          <input id="man-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="40" aria-describedby="man-err">
+          <button class="btn main" type="submit">Go</button>
+        </div>
+      </form>
+      <p class="pinerr" id="man-err" role="alert"></p>
+    </div>
+    <div id="man-look" hidden>
+      <p class="manstatus" id="man-status" role="status"></p>
+      <p class="manlive" id="man-live" hidden><span id="man-fresh"></span> <button class="footlink" id="man-more" type="button" hidden>Keep watching</button></p>
+      <div id="man-found"></div>
+      <div id="man-rest"></div>
+      <button class="btn main" id="man-all" type="button">Check every game</button>
+      <p class="hint">The list then keeps itself up to date for 10 minutes. This wakes every game for about 25 minutes, which uses some of the free monthly hours. If you know which one is stuck, check just that one.</p>
+      <p class="joinor">Check one game</p>
+      <div class="joinlist" id="man-games"></div>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="pin" aria-labelledby="pin-h">
   <div class="inside">
     <div class="pinlock" aria-hidden="true">🔒</div>
@@ -226,9 +257,9 @@
   </div>
 </dialog>
 
-<script src="games.js?v=1.35.0"></script>
-<script src="hub.js?v=1.35.0"></script>
-<script src="profiles-config.js?v=1.35.0"></script>
-<script src="profiles.js?v=1.35.0"></script>
+<script src="games.js?v=1.36.0"></script>
+<script src="hub.js?v=1.36.0"></script>
+<script src="profiles-config.js?v=1.36.0"></script>
+<script src="profiles.js?v=1.36.0"></script>
 </body>
 </html>
